@@ -12,9 +12,9 @@ Purpose: orient agents/devs fast on how to use and extend the compressor.
 
 ## Run locally
 ```sh
-cargo run -- --dir dist --brotli --gzip --zstd --threads 8
+cargo run -- --dir dist --brotli --gzip --zstd --threads auto
 # CI-safe (no color)
-cargo run -- --dir dist --brotli --gzip --zstd --threads 8 --no-color
+cargo run -- --dir dist --brotli --gzip --zstd --threads auto --no-color
 ```
 
 ## Flags
@@ -22,6 +22,7 @@ cargo run -- --dir dist --brotli --gzip --zstd --threads 8 --no-color
 - `--brotli/--no-brotli`, `--gzip/--no-gzip`, `--zstd/--no-zstd`: enable/disable codecs.
 - `--threads <n>`: worker threads per codec.
 - `--no-color`: disable ANSI styling.
+- Levels: `--brotli-level 0-11` (default 11), `--gzip-level 1-12` (default 12), `--zstd-level 1-22` (default 19).
 
 ## Build binary for integration
 ```sh

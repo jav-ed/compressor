@@ -3,6 +3,8 @@
 use assert_cmd::cargo::cargo_bin_cmd;
 use tempfile::TempDir;
 use walkdir::WalkDir;
+use num_cpus;
+use super_Compressor::thread_Config::resolve_Thread_Count;
 
 fn run_bin(args: &[&str]) -> assert_cmd::assert::Assert {
     let mut cmd = cargo_bin_cmd!("super_Compressor");
@@ -92,4 +94,20 @@ fn no_color_flag_removes_ansi_sequences() {
         !as_str.contains("\u{1b}["),
         "ANSI escape sequences should be disabled with --no-color"
     );
+}
+
+#[test]
+fn test_auto_threads_does_not_exceed_files() {
+    let detected = resolve_Thread_Count("auto", 2);
+    let physical_minus_one = num_cpus::get_physical().saturating_sub(1).max(1);
+    assert!(detected <= 2 && detected >= 1, "threads should be between 1 and file count");
+    assert_eq!(detected, physical_minus_one.min(2));
+}
+
+#[test]
+fn test_auto_threads_uses_physical_cores_limit() {
+    let detected = resolve_Thread_Count("auto", 50);
+    let physical = num_cpus::get_physical().max(1);
+    let expected = physical.saturating_sub(1).max(1).min(50);
+    assert_eq!(detected, expected, "auto threads should be capped by physical cores - 1");
 }

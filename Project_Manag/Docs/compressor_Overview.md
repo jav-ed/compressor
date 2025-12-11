@@ -26,7 +26,8 @@ cargo run -- --dir dist --brotli --gzip --zstd --threads 8
 Flags:
 - `--dir <path>`: directory to compress (e.g., Astro `dist`).
 - `--brotli/--no-brotli`, `--gzip/--no-gzip`, `--zstd/--no-zstd`: enable/disable codecs (default enabled).
-- `--threads <n>`: number of worker threads per codec.
+- `--threads <n>|auto`: number of worker threads per codec (auto = min(physical cores - 1, file count)).
+- `--brotli-level <0-11>` default 11, `--gzip-level <1-12>` default 12, `--zstd-level <1-22>` default 19.
 
 Outputs:
 - Sidecar files alongside originals:
@@ -37,6 +38,7 @@ Outputs:
 - Metrics summary (Task 8): totals, ratios, per-codec durations printed at end of run.
 - Logs now color-coded/aligned (Task 9): per-file lines with status and Unicode arrow; `--no-color` flag disables ANSI for CI.
 - Automated test suite (Task 10): golden-file checks, discovery tests, skip semantics, integration CLI, and metrics snapshots via `cargo test`.
+- Auto threads (Task 12): `--threads auto` resolves to min(physical cores - 1, file count) with floor 1; logged for clarity; manual values still supported.
 
 ## Astro integration (Task 7 start)
 - Integration scaffold added at `Integrations/astro_super_compressor/index.ts`.
