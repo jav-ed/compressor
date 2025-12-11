@@ -10,3 +10,4 @@ non_snake_case = "allow"
 clap = { version = "4.5", features = ["derive"] }
 walkdir = "2.4"
 rayon = "1.8"
+brotli2 = "0.3"

@@ -1,0 +1,90 @@
+#![allow(non_snake_case)]
+#![allow(non_camel_case_types)]
+#![allow(non_upper_case_globals)]
+
+use std::fs::File;
+use std::io::{self, Write};
+use std::path::{Path, PathBuf};
+
+use brotli2::write::BrotliEncoder;
+use brotli2::{CompressMode, CompressParams};
+
+// Configuration for Brotli compression. Defaults favor maximum compression for offline pre-compress.
+pub struct brotli_Config {
+    pub quality_Level: u32,
+    pub lgwin_Value: u32,
+    pub b_Enable_Text_Mode: bool,
+}
+
+impl Default for brotli_Config {
+    fn default() -> Self {
+        Self {
+            quality_Level: 11,
+            lgwin_Value: 22,
+            b_Enable_Text_Mode: true,
+        }
+    }
+}
+
+pub fn should_Compress_With_Brotli(input_Path: &Path) -> bool {
+    let extension_Str = input_Path.extension().and_then(|ext| ext.to_str()).unwrap_or("");
+
+    if extension_Str.eq_ignore_ascii_case("br") {
+        return false;
+    }
+
+    match extension_Str {
+        "jpg" | "jpeg" | "png" | "webp" | "avif" | "gif" | "mp4" | "mp3" | "pdf" => false,
+        _ => true,
+    }
+}
+
+pub fn compress_File_With_Brotli(input_Path: &Path, config: &brotli_Config) -> Result<PathBuf, String> {
+    let file_Name = input_Path
+        .file_name()
+        .and_then(|name| name.to_str())
+        .ok_or_else(|| format!("Invalid UTF-8 in file name: {}", input_Path.display()))?;
+
+    let parent_Dir = input_Path.parent().unwrap_or_else(|| Path::new("."));
+    let output_Path = parent_Dir.join(format!("{file_Name}.br"));
+
+    if output_Path.exists() {
+        println!("[Brotli] SKIP (already exists): {}", output_Path.display());
+        return Ok(output_Path);
+    }
+
+    let mut input_File = File::open(input_Path)
+        .map_err(|error| format!("Failed to open input file {}: {error}", input_Path.display()))?;
+    let output_File = File::create(&output_Path)
+        .map_err(|error| format!("Failed to create output file {}: {error}", output_Path.display()))?;
+
+    let mut params = CompressParams::new();
+    params.quality(config.quality_Level);
+    params.lgwin(config.lgwin_Value);
+    params.mode(if config.b_Enable_Text_Mode {
+        CompressMode::Text
+    } else {
+        CompressMode::Generic
+    });
+
+    let mut encoder = BrotliEncoder::from_params(output_File, &params);
+
+    io::copy(&mut input_File, &mut encoder)
+        .map_err(|error| format!("Error writing to Brotli encoder for {}: {error}", input_Path.display()))?;
+
+    encoder
+        .flush()
+        .map_err(|error| format!("Error flushing Brotli encoder for {}: {error}", input_Path.display()))?;
+
+    encoder
+        .finish()
+        .map_err(|error| format!("Error finishing Brotli encoder for {}: {error}", input_Path.display()))?;
+
+    println!(
+        "[Brotli] Compressed: {} -> {}",
+        input_Path.display(),
+        output_Path.display()
+    );
+
+    Ok(output_Path)
+}
