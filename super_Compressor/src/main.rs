@@ -5,6 +5,9 @@ use std::path::Path;
 
 use clap::{ArgAction, Parser};
 
+mod brotli_Compressor;
+mod file_Discovery;
+
 // CLI scaffold: parse toggles, report configuration, and ensure the target directory exists.
 // Compression logic is intentionally omitted in Task 1 to keep behavior predictable.
 #[derive(Parser, Debug)]
@@ -98,6 +101,26 @@ fn main() {
         eprintln!("ERROR: Target directory does not exist.");
         std::process::exit(1);
     }
+
+    let discovered_Files = file_Discovery::discover_Compressible_Files(dir_Path);
+    println!("Total compressible files discovered: {}", discovered_Files.len());
+
+    if b_Enable_Brotli {
+        let brotli_Config_Instance = brotli_Compressor::brotli_Config::default();
+        for file_Path in &discovered_Files {
+            if brotli_Compressor::should_Compress_With_Brotli(file_Path) {
+                match brotli_Compressor::compress_File_With_Brotli(file_Path, &brotli_Config_Instance) {
+                    Ok(output_Path) => println!("[Brotli] OK   -> {}", output_Path.display()),
+                    Err(error_Message) => eprintln!("[Brotli] FAIL -> {} ({})", file_Path.display(), error_Message),
+                }
+            } else {
+                println!("[Brotli] SKIP -> {} (not suitable for Brotli)", file_Path.display());
+            }
+        }
+    } else {
+        println!("[Brotli] Disabled via CLI flag, skipping Brotli compression.");
+    }
+    println!("[Brotli] Compression phase completed (sequential).");
 
     println!("Initialization successful — compression logic will be added later.");
 }
