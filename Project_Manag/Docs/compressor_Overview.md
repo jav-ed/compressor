@@ -1,0 +1,53 @@
+# Compressor Overview
+
+This document captures the current state of our static-asset compression tool: what we built, which libraries we chose, how to run it, and what’s next.
+
+## What we built
+- A Rust CLI (`super_Compressor`) that post-processes Astro build output (or any static directory) and produces pre-compressed sidecars: `.br`, `.gz`, `.zst`.
+- Uses native C libraries for maximum performance and quality:
+  - **Brotli** via `brotli2` (libbrotli)
+  - **Gzip** via `libdeflate-sys` (libdeflate, faster than zlib)
+  - **Zstd** via `zstd-sys` (libzstd)
+- Parallelized with Rayon: each codec runs across a custom thread pool (`--threads`), saturating multiple cores.
+- Idempotent: skips files if sidecar already exists.
+
+## Why these choices
+- Native C bindings give best-in-class speed and ratios (no JS/WASM).
+- `brotli2`: stable libbrotli FFI; highest compression for text assets.
+- `libdeflate-sys`: materially faster gzip than zlib, better ratios.
+- `zstd-sys`: excellent speed/ratio balance; useful for CDNs/proxies.
+- Rayon pools per codec so we can cap CPU usage explicitly.
+
+## Current CLI usage
+From `super_Compressor/`:
+```sh
+cargo run -- --dir dist --brotli --gzip --zstd --threads 8
+```
+Flags:
+- `--dir <path>`: directory to compress (e.g., Astro `dist`).
+- `--brotli/--no-brotli`, `--gzip/--no-gzip`, `--zstd/--no-zstd`: enable/disable codecs (default enabled).
+- `--threads <n>`: number of worker threads per codec.
+
+Outputs:
+- Sidecar files alongside originals:
+  - `file.ext.br`
+  - `file.ext.gz`
+  - `file.ext.zst`
+- Logs per codec: start/end, OK/FAIL, SKIP if already present.
+
+## Integration plan (Astro)
+- Add the CLI invocation to the `astro:build:done` hook (later task):
+  - Run `super_Compressor` after Astro build finishes.
+  - Ensure this integration runs last so all assets are present.
+- For local dev/CI: `cargo run -- --dir dist --threads <cores>` after `pnpm astro build`.
+
+## Notes / caveats
+- Naming: project follows `camel_Case_With_Underline` per house style; lints are relaxed accordingly.
+- Test assets in `super_Compressor/dist/` are gitignored; keep real `dist/` outputs from builds.
+- `brotli2` is lightly maintained but wraps stable libbrotli; we can fork if upstream lags on security/toolchain updates.
+
+## Next steps
+- Task 7: run Brotli + Gzip + Zstd combined in one flow with parallelism.
+- Task 8: wire into Astro integration.
+- Task 9: logging/metrics (timing, savings).
+- Task 10: testing/benchmarks.

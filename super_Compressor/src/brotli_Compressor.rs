@@ -8,6 +8,7 @@ use std::path::{Path, PathBuf};
 
 use brotli2::write::BrotliEncoder;
 use brotli2::{CompressMode, CompressParams};
+use rayon::prelude::*;
 
 // Configuration for Brotli compression. Defaults favor maximum compression for offline pre-compress.
 pub struct brotli_Config {
@@ -26,6 +27,7 @@ impl Default for brotli_Config {
     }
 }
 
+// Defensive guard to avoid double-compressing .br files and already-compressed binaries.
 pub fn should_Compress_With_Brotli(input_Path: &Path) -> bool {
     let extension_Str = input_Path.extension().and_then(|ext| ext.to_str()).unwrap_or("");
 
@@ -39,6 +41,7 @@ pub fn should_Compress_With_Brotli(input_Path: &Path) -> bool {
     }
 }
 
+// Compress a single file into a .br sidecar using libbrotli (via brotli2 bindings).
 pub fn compress_File_With_Brotli(input_Path: &Path, config: &brotli_Config) -> Result<PathBuf, String> {
     let file_Name = input_Path
         .file_name()
@@ -87,4 +90,43 @@ pub fn compress_File_With_Brotli(input_Path: &Path, config: &brotli_Config) -> R
     );
 
     Ok(output_Path)
+}
+
+pub fn compress_All_Files_With_Brotli(
+    input_Files: &[PathBuf],
+    config: &brotli_Config,
+    worker_Threads: usize,
+) -> Vec<(PathBuf, Result<PathBuf, String>)> {
+    // Build a custom thread pool so callers can bound CPU usage.
+    let pool_Result = rayon::ThreadPoolBuilder::new().num_threads(worker_Threads).build();
+
+    let threadpool_Results = match pool_Result {
+        Ok(thread_Pool) => thread_Pool.install(|| {
+            input_Files
+                .par_iter()
+                .map(|file_Path| {
+                    if !should_Compress_With_Brotli(file_Path) {
+                        return (file_Path.clone(), Ok(file_Path.clone()));
+                    }
+
+                    let compression_Result = compress_File_With_Brotli(file_Path, config);
+                    (file_Path.clone(), compression_Result)
+                })
+                .collect::<Vec<_>>()
+        }),
+        Err(build_Error) => {
+            eprintln!("[Brotli] FAIL -> Thread pool build failed: {build_Error}");
+            input_Files
+                .iter()
+                .map(|file_Path| {
+                    (
+                        file_Path.clone(),
+                        Err(format!("Thread pool build failed: {build_Error}")),
+                    )
+                })
+                .collect::<Vec<_>>()
+        }
+    };
+
+    threadpool_Results
 }

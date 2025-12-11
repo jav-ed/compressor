@@ -11,3 +11,5 @@ clap = { version = "4.5", features = ["derive"] }
 walkdir = "2.4"
 rayon = "1.8"
 brotli2 = "0.3"
+libdeflate-sys = "1.13.0"
+zstd-sys = "2.0"

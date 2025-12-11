@@ -7,6 +7,8 @@ use clap::{ArgAction, Parser};
 
 mod brotli_Compressor;
 mod file_Discovery;
+mod gzip_Compressor;
+mod zstd_Compressor;
 
 // CLI scaffold: parse toggles, report configuration, and ensure the target directory exists.
 // Compression logic is intentionally omitted in Task 1 to keep behavior predictable.
@@ -102,25 +104,105 @@ fn main() {
         std::process::exit(1);
     }
 
+    // Collect all candidate files once; reuse for each codec phase.
     let discovered_Files = file_Discovery::discover_Compressible_Files(dir_Path);
     println!("Total compressible files discovered: {}", discovered_Files.len());
 
+    // Phase 1: Brotli (highest ratio) runs first.
     if b_Enable_Brotli {
+        println!(
+            "[Brotli] Starting parallel compression with {} worker threads",
+            worker_Threads
+        );
+
         let brotli_Config_Instance = brotli_Compressor::brotli_Config::default();
-        for file_Path in &discovered_Files {
-            if brotli_Compressor::should_Compress_With_Brotli(file_Path) {
-                match brotli_Compressor::compress_File_With_Brotli(file_Path, &brotli_Config_Instance) {
-                    Ok(output_Path) => println!("[Brotli] OK   -> {}", output_Path.display()),
-                    Err(error_Message) => eprintln!("[Brotli] FAIL -> {} ({})", file_Path.display(), error_Message),
+        let compression_Results = brotli_Compressor::compress_All_Files_With_Brotli(
+            &discovered_Files,
+            &brotli_Config_Instance,
+            worker_Threads,
+        );
+
+        for (input_File, result) in compression_Results {
+            match result {
+                Ok(output_Path) => println!(
+                    "[Brotli] OK   -> {} -> {}",
+                    input_File.display(),
+                    output_Path.display()
+                ),
+                Err(error_Message) => {
+                    eprintln!("[Brotli] FAIL -> {} ({})", input_File.display(), error_Message);
                 }
-            } else {
-                println!("[Brotli] SKIP -> {} (not suitable for Brotli)", file_Path.display());
             }
         }
+
+        println!("[Brotli] Parallel Brotli compression completed.");
     } else {
         println!("[Brotli] Disabled via CLI flag, skipping Brotli compression.");
     }
-    println!("[Brotli] Compression phase completed (sequential).");
+
+    // Phase 2: Gzip (compat) runs after Brotli.
+    if b_Enable_Gzip {
+        println!(
+            "[Gzip] Starting parallel compression with {} worker threads",
+            worker_Threads
+        );
+
+        let gzip_Config_Instance = gzip_Compressor::gzip_Config::default();
+        let gzip_Results = gzip_Compressor::compress_All_Files_With_Gzip(
+            &discovered_Files,
+            &gzip_Config_Instance,
+            worker_Threads,
+        );
+
+        for (input_File, result) in gzip_Results {
+            match result {
+                Ok(output_Path) => println!(
+                    "[Gzip] OK   -> {} -> {}",
+                    input_File.display(),
+                    output_Path.display()
+                ),
+                Err(error_Message) => {
+                    eprintln!("[Gzip] FAIL -> {} ({})", input_File.display(), error_Message);
+                }
+            }
+        }
+
+        println!("[Gzip] Parallel gzip compression completed.");
+    } else {
+        println!("[Gzip] Disabled via CLI flag, skipping gzip compression.");
+    }
+
+    // Phase 3: Zstd (fast) runs after gzip.
+    if b_Enable_Zstd {
+        println!(
+            "[Zstd] Starting parallel compression with {} worker threads",
+            worker_Threads
+        );
+
+        let zstd_Config_Instance = zstd_Compressor::zstd_Config::default();
+        let zstd_Results = zstd_Compressor::compress_All_Files_With_Zstd(
+            &discovered_Files,
+            &zstd_Config_Instance,
+            worker_Threads,
+        );
+
+        for (input_File, result) in zstd_Results {
+            match result {
+                Ok(output_Path) => println!(
+                    "[Zstd] OK   -> {} -> {}",
+                    input_File.display(),
+                    output_Path.display()
+                ),
+                Err(error_Message) => {
+                    eprintln!("[Zstd] FAIL -> {} ({})", input_File.display(), error_Message);
+                }
+            }
+        }
+
+        println!("[Zstd] Parallel Zstd compression completed.");
+    } else {
+        println!("[Zstd] Disabled via CLI flag, skipping Zstd compression.");
+    }
 
     println!("Initialization successful — compression logic will be added later.");
 }
