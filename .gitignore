@@ -30,6 +30,13 @@ target/
 super_Compressor/target/
 **/dist_*/
 
+# compressed sidecars (allow fixtures/golden for tests)
+*.br
+*.gz
+*.zst
+!super_Compressor/tests/fixtures/**/*.*
+!super_Compressor/tests/golden/**/*.*
+
 # build webpage: 
 # pnpm astro build
 # pnpm astro preview

@@ -34,8 +34,9 @@ Outputs:
   - `file.ext.gz`
   - `file.ext.zst`
 - Logs per codec: start/end, OK/FAIL, SKIP if already present.
-- Metrics summary (Task 8 in progress): totals, ratios, per-codec durations printed at end of run.
+- Metrics summary (Task 8): totals, ratios, per-codec durations printed at end of run.
 - Logs now color-coded/aligned (Task 9): per-file lines with status and Unicode arrow; `--no-color` flag disables ANSI for CI.
+- Automated test suite (Task 10): golden-file checks, discovery tests, skip semantics, integration CLI, and metrics snapshots via `cargo test`.
 
 ## Astro integration (Task 7 start)
 - Integration scaffold added at `Integrations/astro_super_compressor/index.ts`.
