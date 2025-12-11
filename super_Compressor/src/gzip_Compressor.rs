@@ -12,6 +12,8 @@ use libdeflate_sys::{
     libdeflate_gzip_compress_bound,
 };
 use rayon::prelude::*;
+use crate::log_Styles;
+use crate::metrics::compression_Result;
 
 // Configuration for gzip compression using libdeflate. Defaults favor maximum compression.
 pub struct gzip_Config {
@@ -39,7 +41,7 @@ pub fn should_Compress_With_Gzip(input_Path: &Path) -> bool {
 }
 
 // Compress a single file into a .gz sidecar using libdeflate's high-performance compressor.
-pub fn compress_File_With_Gzip(input_Path: &Path, config: &gzip_Config) -> Result<PathBuf, String> {
+pub fn compress_File_With_Gzip(input_Path: &Path, config: &gzip_Config) -> Result<compression_Result, String> {
     let file_Name = input_Path
         .file_name()
         .and_then(|name| name.to_str())
@@ -49,8 +51,12 @@ pub fn compress_File_With_Gzip(input_Path: &Path, config: &gzip_Config) -> Resul
     let output_Path = parent_Dir.join(format!("{file_Name}.gz"));
 
     if output_Path.exists() {
-        println!("[Gzip] SKIP (already exists): {}", output_Path.display());
-        return Ok(output_Path);
+        return Ok(compression_Result {
+            output_Path,
+            input_Bytes: 0,
+            output_Bytes: 0,
+            b_Skipped: true,
+        });
     }
 
     let input_Data = fs::read(input_Path)
@@ -96,14 +102,12 @@ pub fn compress_File_With_Gzip(input_Path: &Path, config: &gzip_Config) -> Resul
             .write_all(&output_Buffer)
             .map_err(|error| format!("Failed to write output file {}: {error}", output_Path.display()))?;
 
-        println!(
-            "[Gzip] Compressed: {} -> {} ({} bytes)",
-            input_Path.display(),
-            output_Path.display(),
-            actual_Size
-        );
-
-        Ok(output_Path)
+        Ok(compression_Result {
+            output_Path,
+            input_Bytes: input_Data.len() as u64,
+            output_Bytes: actual_Size as u64,
+            b_Skipped: false,
+        })
     })();
 
     unsafe {
@@ -117,7 +121,7 @@ pub fn compress_All_Files_With_Gzip(
     input_Files: &[PathBuf],
     config: &gzip_Config,
     worker_Threads: usize,
-) -> Vec<(PathBuf, Result<PathBuf, String>)> {
+) -> Vec<(PathBuf, Result<compression_Result, String>)> {
     // Build a custom thread pool so callers can cap CPU usage in shared environments.
     let pool_Result = rayon::ThreadPoolBuilder::new().num_threads(worker_Threads).build();
 
@@ -127,7 +131,15 @@ pub fn compress_All_Files_With_Gzip(
                 .par_iter()
                 .map(|file_Path| {
                     if !should_Compress_With_Gzip(file_Path) {
-                        return (file_Path.clone(), Ok(file_Path.clone()));
+                        return (
+                            file_Path.clone(),
+                            Ok(compression_Result {
+                                output_Path: file_Path.clone(),
+                                input_Bytes: 0,
+                                output_Bytes: 0,
+                                b_Skipped: true,
+                            }),
+                        );
                     }
 
                     let compression_Result = compress_File_With_Gzip(file_Path, config);
@@ -136,7 +148,16 @@ pub fn compress_All_Files_With_Gzip(
                 .collect::<Vec<_>>()
         }),
         Err(build_Error) => {
-            eprintln!("[Gzip] FAIL -> Thread pool build failed: {build_Error}");
+            eprintln!(
+                "{}",
+                log_Styles::format_File_Result(
+                    "Gzip",
+                    "FAIL",
+                    Path::new("thread_pool_build"),
+                    None,
+                    Some(&format!("Thread pool build failed: {build_Error}")),
+                )
+            );
             input_Files
                 .iter()
                 .map(|file_Path| {

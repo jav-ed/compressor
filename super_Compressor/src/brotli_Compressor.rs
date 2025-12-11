@@ -9,6 +9,8 @@ use std::path::{Path, PathBuf};
 use brotli2::write::BrotliEncoder;
 use brotli2::{CompressMode, CompressParams};
 use rayon::prelude::*;
+use crate::log_Styles;
+use crate::metrics::compression_Result;
 
 // Configuration for Brotli compression. Defaults favor maximum compression for offline pre-compress.
 pub struct brotli_Config {
@@ -42,7 +44,7 @@ pub fn should_Compress_With_Brotli(input_Path: &Path) -> bool {
 }
 
 // Compress a single file into a .br sidecar using libbrotli (via brotli2 bindings).
-pub fn compress_File_With_Brotli(input_Path: &Path, config: &brotli_Config) -> Result<PathBuf, String> {
+pub fn compress_File_With_Brotli(input_Path: &Path, config: &brotli_Config) -> Result<compression_Result, String> {
     let file_Name = input_Path
         .file_name()
         .and_then(|name| name.to_str())
@@ -52,14 +54,19 @@ pub fn compress_File_With_Brotli(input_Path: &Path, config: &brotli_Config) -> R
     let output_Path = parent_Dir.join(format!("{file_Name}.br"));
 
     if output_Path.exists() {
-        println!("[Brotli] SKIP (already exists): {}", output_Path.display());
-        return Ok(output_Path);
+        return Ok(compression_Result {
+            output_Path,
+            input_Bytes: 0,
+            output_Bytes: 0,
+            b_Skipped: true,
+        });
     }
 
     let mut input_File = File::open(input_Path)
         .map_err(|error| format!("Failed to open input file {}: {error}", input_Path.display()))?;
     let output_File = File::create(&output_Path)
         .map_err(|error| format!("Failed to create output file {}: {error}", output_Path.display()))?;
+    let mut output_Size: u64 = 0; // fallback if metadata cannot be read
 
     let mut params = CompressParams::new();
     params.quality(config.quality_Level);
@@ -72,31 +79,32 @@ pub fn compress_File_With_Brotli(input_Path: &Path, config: &brotli_Config) -> R
 
     let mut encoder = BrotliEncoder::from_params(output_File, &params);
 
-    io::copy(&mut input_File, &mut encoder)
+    let input_Size = io::copy(&mut input_File, &mut encoder)
         .map_err(|error| format!("Error writing to Brotli encoder for {}: {error}", input_Path.display()))?;
 
     encoder
         .flush()
         .map_err(|error| format!("Error flushing Brotli encoder for {}: {error}", input_Path.display()))?;
 
-    encoder
-        .finish()
-        .map_err(|error| format!("Error finishing Brotli encoder for {}: {error}", input_Path.display()))?;
+    if let Ok(inner) = encoder.finish() {
+        if let Ok(metadata) = inner.metadata() {
+            output_Size = metadata.len();
+        }
+    }
 
-    println!(
-        "[Brotli] Compressed: {} -> {}",
-        input_Path.display(),
-        output_Path.display()
-    );
-
-    Ok(output_Path)
+    Ok(compression_Result {
+        output_Path,
+        input_Bytes: input_Size,
+        output_Bytes: output_Size,
+        b_Skipped: false,
+    })
 }
 
 pub fn compress_All_Files_With_Brotli(
     input_Files: &[PathBuf],
     config: &brotli_Config,
     worker_Threads: usize,
-) -> Vec<(PathBuf, Result<PathBuf, String>)> {
+) -> Vec<(PathBuf, Result<compression_Result, String>)> {
     // Build a custom thread pool so callers can bound CPU usage.
     let pool_Result = rayon::ThreadPoolBuilder::new().num_threads(worker_Threads).build();
 
@@ -106,7 +114,15 @@ pub fn compress_All_Files_With_Brotli(
                 .par_iter()
                 .map(|file_Path| {
                     if !should_Compress_With_Brotli(file_Path) {
-                        return (file_Path.clone(), Ok(file_Path.clone()));
+                        return (
+                            file_Path.clone(),
+                            Ok(compression_Result {
+                                output_Path: file_Path.clone(),
+                                input_Bytes: 0,
+                                output_Bytes: 0,
+                                b_Skipped: true,
+                            }),
+                        );
                     }
 
                     let compression_Result = compress_File_With_Brotli(file_Path, config);
@@ -115,7 +131,16 @@ pub fn compress_All_Files_With_Brotli(
                 .collect::<Vec<_>>()
         }),
         Err(build_Error) => {
-            eprintln!("[Brotli] FAIL -> Thread pool build failed: {build_Error}");
+            eprintln!(
+                "{}",
+                log_Styles::format_File_Result(
+                    "Brotli",
+                    "FAIL",
+                    Path::new("thread_pool_build"),
+                    None,
+                    Some(&format!("Thread pool build failed: {build_Error}")),
+                )
+            );
             input_Files
                 .iter()
                 .map(|file_Path| {

@@ -34,6 +34,14 @@ Outputs:
   - `file.ext.gz`
   - `file.ext.zst`
 - Logs per codec: start/end, OK/FAIL, SKIP if already present.
+- Metrics summary (Task 8 in progress): totals, ratios, per-codec durations printed at end of run.
+- Logs now color-coded/aligned (Task 9): per-file lines with status and Unicode arrow; `--no-color` flag disables ANSI for CI.
+
+## Astro integration (Task 7 start)
+- Integration scaffold added at `Integrations/astro_super_compressor/index.ts`.
+- Hooks `astro:build:done`, then runs the Rust binary with chosen flags/threads.
+- Assumes `cargo build --release` has produced `super_Compressor/target/release/super_Compressor[.exe]`.
+- Logs from the Rust tool are forwarded into the Astro logger; build fails if compression fails.
 
 ## Integration plan (Astro)
 - Add the CLI invocation to the `astro:build:done` hook (later task):

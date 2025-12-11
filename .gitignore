@@ -25,9 +25,10 @@ pnpm-lock.yaml
 
 .astro
 
-# rust build artifacts
+# rust build artifacts and scratch dist copies
 target/
 super_Compressor/target/
+**/dist_*/
 
 # build webpage: 
 # pnpm astro build
