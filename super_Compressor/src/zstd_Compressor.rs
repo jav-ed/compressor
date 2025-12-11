@@ -9,6 +9,8 @@ use std::io::Write;
 use std::path::{Path, PathBuf};
 
 use rayon::prelude::*;
+use crate::log_Styles;
+use crate::metrics::compression_Result;
 use zstd_sys::{
     ZSTD_CCtx, ZSTD_compress, ZSTD_compressBound, ZSTD_createCCtx, ZSTD_freeCCtx, ZSTD_getErrorName,
     ZSTD_isError,
@@ -41,7 +43,7 @@ pub fn should_Compress_With_Zstd(input_Path: &Path) -> bool {
 }
 
 // Compress a single file into a .zst sidecar using libzstd for speed and ratio.
-pub fn compress_File_With_Zstd(input_Path: &Path, config: &zstd_Config) -> Result<PathBuf, String> {
+pub fn compress_File_With_Zstd(input_Path: &Path, config: &zstd_Config) -> Result<compression_Result, String> {
     let file_Name = input_Path
         .file_name()
         .and_then(|name| name.to_str())
@@ -51,8 +53,12 @@ pub fn compress_File_With_Zstd(input_Path: &Path, config: &zstd_Config) -> Resul
     let output_Path = parent_Dir.join(format!("{file_Name}.zst"));
 
     if output_Path.exists() {
-        println!("[Zstd] SKIP (already exists): {}", output_Path.display());
-        return Ok(output_Path);
+        return Ok(compression_Result {
+            output_Path,
+            input_Bytes: 0,
+            output_Bytes: 0,
+            b_Skipped: true,
+        });
     }
 
     let input_Data = fs::read(input_Path)
@@ -99,14 +105,12 @@ pub fn compress_File_With_Zstd(input_Path: &Path, config: &zstd_Config) -> Resul
             .write_all(&output_Buffer)
             .map_err(|error| format!("Failed to write output file {}: {error}", output_Path.display()))?;
 
-        println!(
-            "[Zstd] Compressed: {} -> {} ({} bytes)",
-            input_Path.display(),
-            output_Path.display(),
-            compressed_Size
-        );
-
-        Ok(output_Path)
+        Ok(compression_Result {
+            output_Path,
+            input_Bytes: input_Data.len() as u64,
+            output_Bytes: compressed_Size as u64,
+            b_Skipped: false,
+        })
     })();
 
     unsafe {
@@ -120,7 +124,7 @@ pub fn compress_All_Files_With_Zstd(
     input_Files: &[PathBuf],
     config: &zstd_Config,
     worker_Threads: usize,
-) -> Vec<(PathBuf, Result<PathBuf, String>)> {
+) -> Vec<(PathBuf, Result<compression_Result, String>)> {
     // Build a custom thread pool so callers can tune CPU usage.
     let pool_Result = rayon::ThreadPoolBuilder::new().num_threads(worker_Threads).build();
 
@@ -130,7 +134,15 @@ pub fn compress_All_Files_With_Zstd(
                 .par_iter()
                 .map(|file_Path| {
                     if !should_Compress_With_Zstd(file_Path) {
-                        return (file_Path.clone(), Ok(file_Path.clone()));
+                        return (
+                            file_Path.clone(),
+                            Ok(compression_Result {
+                                output_Path: file_Path.clone(),
+                                input_Bytes: 0,
+                                output_Bytes: 0,
+                                b_Skipped: true,
+                            }),
+                        );
                     }
 
                     let compression_Result = compress_File_With_Zstd(file_Path, config);
@@ -139,7 +151,16 @@ pub fn compress_All_Files_With_Zstd(
                 .collect::<Vec<_>>()
         }),
         Err(build_Error) => {
-            eprintln!("[Zstd] FAIL -> Thread pool build failed: {build_Error}");
+            eprintln!(
+                "{}",
+                log_Styles::format_File_Result(
+                    "Zstd",
+                    "FAIL",
+                    Path::new("thread_pool_build"),
+                    None,
+                    Some(&format!("Thread pool build failed: {build_Error}")),
+                )
+            );
             input_Files
                 .iter()
                 .map(|file_Path| {
