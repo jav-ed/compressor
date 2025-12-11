@@ -13,7 +13,9 @@ mod file_Discovery;
 mod gzip_Compressor;
 mod log_Styles;
 mod metrics;
+pub mod thread_Config;
 mod zstd_Compressor;
+mod level_Config;
 
 // CLI scaffold: parse toggles, report configuration, and ensure the target directory exists.
 // Compression logic is intentionally omitted in Task 1 to keep behavior predictable.
@@ -52,13 +54,25 @@ struct cli_Args {
     #[arg(long = "no-zstd", action = ArgAction::SetTrue)]
     b_Disable_Zstd_Flag: bool,
 
-    /// Number of worker threads to use
-    #[arg(long = "threads", default_value_t = 4)]
-    worker_Threads: usize,
+    /// Number of worker threads to use or `auto` to detect physical cores (capped by file count)
+    #[arg(long = "threads", default_value = "auto")]
+    worker_Threads: String,
 
     /// Disable ANSI colors in output (useful for CI)
     #[arg(long = "no-color", default_value_t = false)]
     disable_Color: bool,
+
+    /// Brotli compression level (0-11), default 11
+    #[arg(long = "brotli-level", default_value_t = 11)]
+    brotli_Level: u32,
+
+    /// Gzip (libdeflate) compression level (1-12), default 12
+    #[arg(long = "gzip-level", default_value_t = 12)]
+    gzip_Level: u32,
+
+    /// Zstd compression level (1-22), default 19
+    #[arg(long = "zstd-level", default_value_t = 19)]
+    zstd_Level: i32,
 }
 
 fn main() {
@@ -72,6 +86,9 @@ fn main() {
         b_Disable_Zstd_Flag,
         worker_Threads,
         disable_Color,
+        brotli_Level,
+        gzip_Level,
+        zstd_Level,
     } = cli_Args::parse();
 
     if disable_Color {
@@ -130,19 +147,36 @@ fn main() {
         .sum();
     metrics_Instance.set_total_input_bytes(total_Input_Bytes);
 
+    let resolved_Threads = thread_Config::resolve_Thread_Count(&worker_Threads, discovered_Files.len());
+    if worker_Threads.eq_ignore_ascii_case("auto") {
+        println!("[Threads] Auto-mode selected");
+        println!("[Threads] Physical cores: {}", num_cpus::get_physical().max(1));
+        println!("[Threads] File count: {}", discovered_Files.len());
+        println!("[Threads] Using {} worker threads", resolved_Threads);
+    } else if resolved_Threads == 1 && worker_Threads.parse::<usize>().is_err() {
+        println!("[Threads] Invalid thread count '{}', falling back to 1.", worker_Threads);
+    } else {
+        println!("[Threads] Manual thread count: {}", resolved_Threads);
+    }
+
+    let normalized_Brotli_Level = level_Config::normalize_Brotli_Level(brotli_Level);
+    let normalized_Gzip_Level = level_Config::normalize_Gzip_Level(gzip_Level);
+    let normalized_Zstd_Level = level_Config::normalize_Zstd_Level(zstd_Level);
+
     // Phase 1: Brotli (highest ratio) runs first.
     if b_Enable_Brotli {
         println!(
-            "[Brotli] Starting parallel compression with {} worker threads",
-            worker_Threads
+            "[Brotli] Starting parallel compression with {} worker threads (Level: {})",
+            resolved_Threads, normalized_Brotli_Level
         );
 
         let phase_Start = Instant::now();
-        let brotli_Config_Instance = brotli_Compressor::brotli_Config::default();
+        let mut brotli_Config_Instance = brotli_Compressor::brotli_Config::default();
+        brotli_Config_Instance.quality_Level = normalized_Brotli_Level;
         let compression_Results = brotli_Compressor::compress_All_Files_With_Brotli(
             &discovered_Files,
             &brotli_Config_Instance,
-            worker_Threads,
+            resolved_Threads,
         );
 
         for (input_File, result) in compression_Results {
@@ -192,16 +226,17 @@ fn main() {
     // Phase 2: Gzip (compat) runs after Brotli.
     if b_Enable_Gzip {
         println!(
-            "[Gzip] Starting parallel compression with {} worker threads",
-            worker_Threads
+            "[Gzip] Starting parallel compression with {} worker threads (Level: {})",
+            resolved_Threads, normalized_Gzip_Level
         );
 
         let phase_Start = Instant::now();
-        let gzip_Config_Instance = gzip_Compressor::gzip_Config::default();
+        let mut gzip_Config_Instance = gzip_Compressor::gzip_Config::default();
+        gzip_Config_Instance.compression_Level = normalized_Gzip_Level;
         let gzip_Results = gzip_Compressor::compress_All_Files_With_Gzip(
             &discovered_Files,
             &gzip_Config_Instance,
-            worker_Threads,
+            resolved_Threads,
         );
 
         for (input_File, result) in gzip_Results {
@@ -251,16 +286,17 @@ fn main() {
     // Phase 3: Zstd (fast) runs after gzip.
     if b_Enable_Zstd {
         println!(
-            "[Zstd] Starting parallel compression with {} worker threads",
-            worker_Threads
+            "[Zstd] Starting parallel compression with {} worker threads (Level: {})",
+            resolved_Threads, normalized_Zstd_Level
         );
 
         let phase_Start = Instant::now();
-        let zstd_Config_Instance = zstd_Compressor::zstd_Config::default();
+        let mut zstd_Config_Instance = zstd_Compressor::zstd_Config::default();
+        zstd_Config_Instance.compression_Level = normalized_Zstd_Level;
         let zstd_Results = zstd_Compressor::compress_All_Files_With_Zstd(
             &discovered_Files,
             &zstd_Config_Instance,
-            worker_Threads,
+            resolved_Threads,
         );
 
         for (input_File, result) in zstd_Results {
@@ -310,4 +346,8 @@ fn main() {
     // Mark end of run and emit a concise summary.
     metrics_Instance.finish_now();
     println!("{}", metrics_Instance.summary());
+    println!(
+        "Levels:\n  Brotli: {}\n  Gzip:   {}\n  Zstd:   {}",
+        normalized_Brotli_Level, normalized_Gzip_Level, normalized_Zstd_Level
+    );
 }

@@ -14,6 +14,7 @@ brotli2 = "0.3"
 libdeflate-sys = "1.13.0"
 zstd-sys = "2.0"
 colored = "2.1"
+num_cpus = "1"
 
 [dev-dependencies]
 tempfile = "3"

@@ -11,7 +11,7 @@ export default function super_Compressor_Integration({
 	b_Enable_Brotli = true,
 	b_Enable_Gzip = true,
 	b_Enable_Zstd = true,
-	worker_Threads = 8,
+	worker_Threads = "auto",
 	binary_Rel_Path = "super_Compressor/target/release/super_Compressor",
 } = {}) {
 	return {
