@@ -12,7 +12,7 @@ fn run_bin(current_dir: &std::path::Path, args: &[&str]) -> Vec<u8> {
 }
 
 fn load_index_hash(project_root: &std::path::Path, file_key: &str, codec: &str) -> String {
-    let index_path = project_root.join("Cache/Super_Compressor/index.json");
+    let index_path = project_root.join("Cache/Compressor/index.json");
     let raw = std::fs::read(index_path).unwrap();
     let value: serde_json::Value = serde_json::from_slice(&raw).unwrap();
     value
@@ -73,7 +73,7 @@ fn cache_hit_restores_artifact_hardlink() {
     );
 
     let hash = load_index_hash(root, file_rel, "brotli");
-    let artifact = root.join(format!("Cache/Super_Compressor/artifacts/brotli/{hash}.br"));
+    let artifact = root.join(format!("Cache/Compressor/artifacts/brotli/{hash}.br"));
     let dist_sidecar = dist.join(format!("{file_rel}.br"));
 
     let artifact_meta = std::fs::metadata(&artifact).unwrap();

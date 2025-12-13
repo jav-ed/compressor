@@ -19,7 +19,7 @@ We consider this milestone complete when:
 - No behavior/invariants from Task 13 are weakened or changed implicitly.
 
 Non-goals (explicitly out of scope unless we choose otherwise):
-- Renaming the cache directory `Cache/Super_Compressor/` to a different name (requires migration decision).
+- Cache directory is `Cache/Compressor/`.
 - Renaming the TS integration folder/file names (`astro_super_compressor`) (optional follow-up).
 
 ---
@@ -42,10 +42,10 @@ Hard constraints (must hold):
 ### 3.1 Cache directory naming
 
 Current behavior:
-- Cache lives at `<project_root>/Cache/Super_Compressor/` (derived from `--dir`).
+- Cache lives at `<project_root>/Cache/Compressor/` (derived from `--dir`).
 
 Decision needed:
-- [x] Keep cache directory name as `Cache/Super_Compressor/` for continuity (recommended for now).
+- [x] Cache directory name is `Cache/Compressor/`.
 - [ ] Rename cache directory to `Cache/Compressor/` (requires migration rules and test updates).
 
 ### 3.2 Repo layout
@@ -140,7 +140,7 @@ The following items were already started (needs review/confirmation):
 - [x] Astro integration default binary path updated to `target/release/compressor`
 
 Remaining (not yet verified in this spec):
-- [ ] Decide cache directory naming (`Cache/Super_Compressor/` vs `Cache/Compressor/`)
+- [x] Decide cache directory naming (`Cache/Compressor/`)
 - [x] Update docs still referencing `super_Compressor` (agents/workflow/overview/task_13)
 - [x] Run `cargo test` from repo root and confirm pass
 - [ ] Create the rename commit (separate from Task 13 commit)

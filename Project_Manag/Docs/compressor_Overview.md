@@ -53,12 +53,12 @@ Solution:
 Cache location (default):
 - Derived from `--dir` (not from CWD):
   - project root = parent of `--dir`
-  - cache root = `<project_root>/Cache/Super_Compressor/`
+  - cache root = `<project_root>/Cache/Compressor/`
 
 Cache layout:
 ```
 Cache/
-  Super_Compressor/
+  Compressor/
     index.json
     artifacts/
       brotli/<hash>.br
@@ -99,4 +99,4 @@ This tool is already pipeline-ready. Future work should be deliberate and should
 - Add an advanced `--cache-dir` override (with strict same-filesystem requirement).
 - Add a first-class “supported extensions” doc or configurable extension list (only if we can keep behavior boring and deterministic).
 - Reduce double-reads (hash + compression) if profiling shows it matters.
-- Consider a separate cache-dir rename/migration milestone (`Cache/Super_Compressor/` → `Cache/Compressor/`) with explicit migration rules.
+- If you have an older cache directory from a previous version, rename it to `Cache/Compressor/` to reuse it (optional).

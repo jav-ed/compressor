@@ -106,7 +106,7 @@ Flags:
 Cache location (default):
 - Derived from `--dir` (not from CWD)
 - project root = parent of `--dir`
-- cache root = `<project_root>/Cache/Super_Compressor/`
+- cache root = `<project_root>/Cache/Compressor/`
 
 Cache invariants:
 - Linux-only

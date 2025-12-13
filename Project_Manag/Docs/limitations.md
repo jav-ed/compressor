@@ -7,7 +7,7 @@ This document lists the intentional constraints of the `compressor` CLI so pipel
 ## Platform / environment
 
 - Linux-only (hard invariant).
-- Hardlink-based cache requires `dist/` and `Cache/Super_Compressor/` to be on the **same filesystem**.
+- Hardlink-based cache requires `dist/` and `Cache/Compressor/` to be on the **same filesystem**.
 
 ---
 
@@ -24,7 +24,7 @@ This document lists the intentional constraints of the `compressor` CLI so pipel
 
 ## Cache behavior (Task 13)
 
-- Cache directory name is intentionally kept as `Cache/Super_Compressor/` for continuity.
+- Cache directory name is `Cache/Compressor/`.
 - Cache is an optimization:
   - safe to delete anytime (cold rebuild)
   - index corruption is recoverable (warn + rebuild)
@@ -37,4 +37,3 @@ This document lists the intentional constraints of the `compressor` CLI so pipel
 
 - On cache misses, the current implementation reads file bytes for hashing and again for compression (double-read).
   - This is accepted for now in favor of clarity and determinism.
-
