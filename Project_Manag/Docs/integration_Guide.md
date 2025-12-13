@@ -79,6 +79,8 @@ Force cold rebuild while keeping cache enabled:
 
 ## Troubleshooting
 
+For a longer runbook, see `Project_Manag/Docs/troubleshooting.md`.
+
 ### Hardlink failure (EXDEV)
 
 Symptom:
@@ -96,4 +98,3 @@ Symptom:
 Fix:
 - ensure your build step outputs *uncompressed* assets only
 - ensure no previous compression step writes into `dist/` before `compressor` runs
-
