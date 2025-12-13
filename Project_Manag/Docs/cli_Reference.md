@@ -32,6 +32,19 @@ CI-friendly (disable ANSI colors):
 
 ---
 
+## Supported file discovery
+
+The compressor only targets “compressible” text-like assets.
+
+Current hardcoded extensions (case-insensitive):
+- `html`, `css`, `js`, `mjs`, `cjs`, `json`, `svg`, `xml`, `txt`
+
+Notes:
+- This list is currently code-defined (not configurable via CLI).
+- Sidecar files themselves (`.br/.gz/.zst`) are never inputs.
+
+---
+
 ## Codec flags
 
 Codec enablement rule:
@@ -113,4 +126,3 @@ Fatal errors (exit non-zero):
 Recoverable conditions (warn + continue):
 - corrupt/unreadable `index.json` (cache treated as empty; cold rebuild)
 - missing cache artifact referenced by index (treated as cache miss; recompress + heal)
-

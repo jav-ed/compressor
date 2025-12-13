@@ -92,8 +92,11 @@ The compressor is deliberately not shipped as a framework plugin in this repo; i
 - Test assets live in `tests/` (fixtures + golden) and are explicitly whitelisted in `.gitignore`.
 - `brotli2` is lightly maintained but wraps stable libbrotli; we can fork if upstream lags on security/toolchain updates.
 
-## Next steps
-- Task 7: run Brotli + Gzip + Zstd combined in one flow with parallelism.
-- Task 8: wire into Astro integration.
-- Task 9: logging/metrics (timing, savings).
-- Task 10: testing/benchmarks.
+## Next steps (optional improvements)
+
+This tool is already pipeline-ready. Future work should be deliberate and should not weaken invariants:
+
+- Add an advanced `--cache-dir` override (with strict same-filesystem requirement).
+- Add a first-class “supported extensions” doc or configurable extension list (only if we can keep behavior boring and deterministic).
+- Reduce double-reads (hash + compression) if profiling shows it matters.
+- Consider a separate cache-dir rename/migration milestone (`Cache/Super_Compressor/` → `Cache/Compressor/`) with explicit migration rules.
