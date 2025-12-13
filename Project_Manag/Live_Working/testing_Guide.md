@@ -62,6 +62,7 @@ Example (Test 04: all codecs cache hit + hardlink):
 
 Example (Test 05: single-file invalidation):
 - `bash Project_Manag/Live_Working/Testing_Scripts/test_05_Content_Change_Invalidation.sh`
+  - Note: Test 05 uses a unique per-run marker so you can rerun it repeatedly; each run forces a fresh invalidation for the chosen file.
 
 If your Bubble_Tea project lives somewhere else, pass it as arg1:
 - `bash Project_Manag/Live_Working/Testing_Scripts/test_01_Brotli_Only.sh /abs/path/to/0_Bubble_Tea`

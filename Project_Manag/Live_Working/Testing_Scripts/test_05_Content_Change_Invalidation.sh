@@ -88,14 +88,22 @@ OLD_BR_HASH="$(read_hash "$FILE_REL" brotli)"
 OLD_GZ_HASH="$(read_hash "$FILE_REL" gzip)"
 OLD_ZST_HASH="$(read_hash "$FILE_REL" zstd)"
 
-MARKER="<!-- compressor_test_05_content_change -->"
-if rg -nF "$MARKER" "$TARGET_PATH" >/dev/null 2>&1; then
-  echo "ERROR: Marker already present in $TARGET_PATH; refusing to mutate again." >&2
+MARKER_PREFIX="compressor_test_05_content_change"
+if rg -n "$MARKER_PREFIX" "$TARGET_PATH" >/dev/null 2>&1; then
+  echo "ERROR: Found test marker prefix '$MARKER_PREFIX' in $TARGET_PATH; refusing to mutate." >&2
+  echo "Why: we want dist/ to be purely generated output, not a previously mutated file." >&2
   echo "Fix: rebuild dist/ from scratch and re-run, or choose a different FILE_REL." >&2
   exit 1
 fi
 
+# Make this test repeatable:
+# Each run must mutate the file to a *new* unique content so we always force invalidation even if
+# a previous run has already cached another mutated variant.
+RUN_ID="$(date +%s%N)"
+MARKER="<!-- ${MARKER_PREFIX}:${RUN_ID} -->"
+
 echo "Step 2: Mutate one file to force invalidation (FILE_REL=$FILE_REL)"
+echo "  Marker: $MARKER"
 printf "\n%s\n" "$MARKER" >>"$TARGET_PATH"
 
 echo "Step 3: Run compressor (all codecs)"
