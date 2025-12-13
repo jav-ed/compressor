@@ -30,7 +30,8 @@ target/
 **/dist_*/
 
 # compressor cache (project-local, safe to delete)
-Cache/
+# NOTE: leading slash is intentional so we do not ignore `src/Cache/` (source code folder).
+/Cache/
 
 # compressed sidecars (allow fixtures/golden for tests)
 *.br
