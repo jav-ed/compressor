@@ -2,6 +2,7 @@
 #![allow(non_camel_case_types)]
 
 use std::collections::HashMap;
+use std::collections::BTreeMap;
 use std::fs;
 use std::io::Write;
 use std::path::Path;
@@ -84,8 +85,31 @@ impl cache_Index {
             .map_err(|error| format!("Failed to create cache directory {}: {error}", parent.display()))?;
 
         let tmp_Path = index_Path.with_extension("json.tmp");
-        let json = serde_json::to_vec_pretty(self)
-            .map_err(|error| format!("Failed to serialize cache index: {error}"))?;
+        // Deterministic output (diff-friendly):
+        // Internally we use HashMaps for fast lookups/updates, but HashMap iteration order is not
+        // stable, which makes `index.json` reorder on each write even when semantics are unchanged.
+        //
+        // To keep local diffs readable (single source of truth), we sort keys only at write time.
+        // This preserves performance for the hot path while making the on-disk artifact stable.
+        #[derive(Serialize)]
+        struct sorted_Index_View {
+            #[serde(flatten)]
+            entries: BTreeMap<String, BTreeMap<String, String>>,
+        }
+
+        let mut sorted_Entries: BTreeMap<String, BTreeMap<String, String>> = BTreeMap::new();
+        for (relative_Path_Key, codec_Map) in &self.entries {
+            let mut sorted_Codec_Map: BTreeMap<String, String> = BTreeMap::new();
+            for (codec_Name, hash) in codec_Map {
+                sorted_Codec_Map.insert(codec_Name.clone(), hash.clone());
+            }
+            sorted_Entries.insert(relative_Path_Key.clone(), sorted_Codec_Map);
+        }
+
+        let json = serde_json::to_vec_pretty(&sorted_Index_View {
+            entries: sorted_Entries,
+        })
+        .map_err(|error| format!("Failed to serialize cache index: {error}"))?;
 
         let mut tmp_File = fs::File::create(&tmp_Path)
             .map_err(|error| format!("Failed to create tmp index file {}: {error}", tmp_Path.display()))?;
@@ -101,4 +125,3 @@ impl cache_Index {
         Ok(())
     }
 }
-
