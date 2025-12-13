@@ -2,6 +2,9 @@
 
 Purpose: orient agents/devs fast on how to use and extend the compressor.
 
+Docs entry point:
+- `Project_Manag/Docs/getting_Started.md`
+
 ## Core facts
 - Repo: Rust CLI `compressor` that precompresses static assets to `.br`, `.gz`, `.zst`.
 - Codecs: Brotli (`brotli2`), Gzip (`libdeflate-sys`), Zstd (`zstd-sys`); all native C bindings.
