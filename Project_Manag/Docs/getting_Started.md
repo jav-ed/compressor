@@ -40,4 +40,5 @@ Hardlink restores require:
 - CLI flags and failure semantics: `Project_Manag/Docs/cli_Reference.md`
 - Integration into CI/build pipelines: `Project_Manag/Docs/integration_Guide.md`
 - High-level architecture overview: `Project_Manag/Docs/compressor_Overview.md`
-
+- Limitations: `Project_Manag/Docs/limitations.md`
+- Troubleshooting: `Project_Manag/Docs/troubleshooting.md`
