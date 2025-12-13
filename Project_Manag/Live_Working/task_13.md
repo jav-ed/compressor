@@ -37,7 +37,7 @@ Source of truth:
 - Default cache root is derived from `--dir`'s project root so it strongly implies the same filesystem.
   - Expected layout:
     - `<Project_Root>/dist/`
-    - `<Project_Root>/Cache/Super_Compressor/`
+    - `<Project_Root>/Cache/Compressor/`
 - The cache is safe to delete any time (worst case = cold rebuild).
 - Advanced override is allowed (optional): `--cache-dir <PATH>`
   - Documented requirement: must be on the same filesystem as `--dir` for hardlinks to work.
@@ -147,7 +147,7 @@ The implementation is close, but not perfectly aligned with our clarified direct
 
 Current behavior:
 - cache base is resolved from **current working directory**:
-  - `Cache/Super_Compressor/` relative to `CWD`
+  - `Cache/Compressor/` relative to `CWD`
 
 Why this is a problem:
 - It depends on the pipeline always setting CWD correctly.
@@ -171,7 +171,7 @@ Required change:
 
 Current state:
 - Renamed to `compressor` (crate + binary) and moved to repo root.
-- Cache folder name is `Cache/Super_Compressor/`.
+- Cache folder name is `Cache/Compressor/`.
 
 Planned direction:
 - Root folder stays `compressor` (repo root).
@@ -179,7 +179,7 @@ Planned direction:
 - Rust binary/crate name is `compressor`.
 
 Decision needed:
-- Whether cache folder should remain `Cache/Super_Compressor/` for continuity, or be renamed (and how to migrate).
+- (If migrating from older repos) rename the older cache directory to `Cache/Compressor/` to reuse the cache.
 
 ### 3.4 Efficiency Notes (Not “Wrong”, but Worth Improving)
 
@@ -294,7 +294,7 @@ Problem:
 Required behavior:
 - Default cache path is derived from `--dir` so it strongly implies same filesystem:
   - project root = parent directory of `--dir` (after normalization/canonicalization where reasonable)
-  - cache root = `<project_root>/Cache/Super_Compressor/`
+  - cache root = `<project_root>/Cache/Compressor/`
 
 Actions:
 - Change cache path resolution logic (likely in `cache_Manager::cache_Paths`):
@@ -364,5 +364,5 @@ Manual sanity run (optional but recommended):
 ## 6) Follow-Up Milestone (After Task_13 Port)
 
 Rename plan (separate decision, separate task):
-- Possibly rename cache folder: `Cache/Super_Compressor/` → `Cache/Compressor/` (with migration rules)
+- [x] Cache folder name is `Cache/Compressor/`
 - Update integration path and any docs/tests referencing the old name

@@ -8,7 +8,7 @@ use std::path::{Path, PathBuf};
 // Linux errno for cross-device link.
 //
 // We treat EXDEV as a fatal invariant violation by default because Task 13 requires `dist/` and
-// `Cache/Super_Compressor/` to live on the same filesystem to enable hardlink restores.
+// `Cache/Compressor/` to live on the same filesystem to enable hardlink restores.
 //
 // We use `raw_os_error == 18` because `std::io::ErrorKind::CrossDeviceLink` is not available on
 // older toolchains.
@@ -53,7 +53,7 @@ impl cache_Paths {
         //
         // We treat the project root as the parent directory of `--dir`:
         //   <Project_Root>/dist/   (or any output dir)
-        //   <Project_Root>/Cache/Super_Compressor/
+        //   <Project_Root>/Cache/Compressor/
         //
         // This keeps the cache:
         // - project-local
@@ -79,7 +79,10 @@ impl cache_Paths {
             .parent()
             .ok_or_else(|| format!("Target dir has no parent (cannot derive project root): {}", canonical_Target_Dir.display()))?;
 
-        let base = project_Root.join("Cache").join("Super_Compressor");
+        // Cache directory naming:
+        // We intentionally keep this path project-local and explicit so pipeline users can reason
+        // about filesystem invariants (hardlinks require same mount as `--dir`).
+        let base = project_Root.join("Cache").join("Compressor");
         Ok(Self {
             index_Path: base.join("index.json"),
             artifacts_Base_Dir: base.join("artifacts"),

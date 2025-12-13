@@ -29,6 +29,9 @@ pnpm-lock.yaml
 target/
 **/dist_*/
 
+# compressor cache (project-local, safe to delete)
+Cache/
+
 # compressed sidecars (allow fixtures/golden for tests)
 *.br
 *.gz

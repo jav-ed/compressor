@@ -5,7 +5,7 @@
 //
 // Task 13 (Artifact Cache):
 // - Build tools wipe `dist/`, so compressed sidecars must be restored/rebuilt every build.
-// - This tool maintains a project-local cache at `Cache/Super_Compressor/` (gitignored).
+// - This tool maintains a project-local cache at `Cache/Compressor/` (gitignored).
 // - For cache hits, it restores `*.br/*.gz/*.zst` into `dist/` via hardlinks (fast, Linux-only).
 // - For cache misses, it compresses and then stores the produced sidecar into the cache.
 //

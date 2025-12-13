@@ -56,7 +56,7 @@ Astro_Project/
 ├─ public/                    # Static assets
 ├─ dist/                      # Build output (ephemeral)
 ├─ Cache/
-│  └─ Super_Compressor/       # Compression cache (persistent, gitignored)
+│  └─ Compressor/             # Compression cache (persistent, gitignored)
 ├─ package.json
 └─ astro.config.mjs
 
@@ -68,7 +68,7 @@ Astro_Project/
   - Wiped on every build
   - Never relied upon across runs
 
-- `Cache/Super_Compressor/` is **persistent**
+- `Cache/Compressor/` is **persistent**
   - Survives builds
   - Project-local
   - Gitignored
@@ -147,7 +147,7 @@ What happens internally:
 * For each file and codec:
 
   * Content hash is computed
-  * Cache is consulted in `Cache/Super_Compressor/`
+  * Cache is consulted in `Cache/Compressor/`
   * If cache hit:
 
     * Cached artifact is restored via **hardlink**
@@ -237,7 +237,7 @@ Key invariant:
 ### What the cache is
 
 * Project-local optimization
-* Lives in `Cache/Super_Compressor/`
+* Lives in `Cache/Compressor/`
 * Contains:
 
   * compressed artifacts
