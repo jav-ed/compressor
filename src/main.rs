@@ -1,7 +1,7 @@
 #![allow(non_snake_case)]
 #![allow(non_camel_case_types)]
 
-// super_Compressor main entrypoint.
+// compressor main entrypoint.
 //
 // Task 13 (Artifact Cache):
 // - Build tools wipe `dist/`, so compressed sidecars must be restored/rebuilt every build.
@@ -36,7 +36,7 @@ mod zstd_Compressor;
 
 fn main() {
     if !cfg!(target_os = "linux") {
-        eprintln!("ERROR: super_Compressor is Linux-only (invariant).");
+        eprintln!("ERROR: compressor is Linux-only (invariant).");
         std::process::exit(1);
     }
 
@@ -55,7 +55,7 @@ fn main() {
     } = cli_Config::parse_And_Resolve();
 
     println!("----------------------------------------");
-    println!("super_Compressor started");
+    println!("compressor started");
     println!("Target Directory : {}", &target_Dir);
     println!("Enable Brotli    : {}", b_Enable_Brotli);
     println!("Enable Gzip      : {}", b_Enable_Gzip);

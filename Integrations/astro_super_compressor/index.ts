@@ -12,7 +12,7 @@ export default function super_Compressor_Integration({
 	b_Enable_Gzip = true,
 	b_Enable_Zstd = true,
 	worker_Threads = "auto",
-	binary_Rel_Path = "super_Compressor/target/release/super_Compressor",
+	binary_Rel_Path = "target/release/compressor",
 } = {}) {
 	return {
 		name: "astro-super-compressor",
@@ -21,7 +21,7 @@ export default function super_Compressor_Integration({
 				const dist_Path = fileURLToPath(dir);
 				const binary_Path = resolve(process.cwd(), binary_Rel_Path + (process.platform === "win32" ? ".exe" : ""));
 
-				logger.info(`[super_compressor] Running compression on: ${dist_Path}`);
+				logger.info(`[compressor] Running compression on: ${dist_Path}`);
 
 				const args = [
 					"--dir",
@@ -43,11 +43,11 @@ export default function super_Compressor_Integration({
 						}
 
 						if (error) {
-							logger.error(`[super_compressor] Failed: ${error.message}`);
+							logger.error(`[compressor] Failed: ${error.message}`);
 							return reject_Promise(error);
 						}
 
-						logger.info("[super_compressor] Completed successfully.");
+						logger.info("[compressor] Completed successfully.");
 						resolve_Promise();
 					});
 				});

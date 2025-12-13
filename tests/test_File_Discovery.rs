@@ -7,7 +7,7 @@ use std::path::Path;
 
 // Helper to run the binary with common flags.
 fn run_bin(current_dir: &Path, args: &[&str]) -> assert_cmd::assert::Assert {
-    let mut cmd = cargo_bin_cmd!("super_Compressor");
+    let mut cmd = cargo_bin_cmd!("compressor");
     cmd.current_dir(current_dir);
     cmd.args(args);
     cmd.assert()
@@ -59,4 +59,3 @@ fn discovery_finds_only_supported_extensions_and_recurses() {
     // Should produce 4 .br files (index.html, style.css, script.js, nested/inner.txt)
     assert_eq!(sidecar_Count, 4);
 }
-

@@ -5,7 +5,7 @@ use std::os::unix::fs::MetadataExt;
 use tempfile::TempDir;
 
 fn run_bin(current_dir: &std::path::Path, args: &[&str]) -> Vec<u8> {
-    let mut cmd = cargo_bin_cmd!("super_Compressor");
+    let mut cmd = cargo_bin_cmd!("compressor");
     cmd.current_dir(current_dir);
     cmd.args(args);
     cmd.assert().success().get_output().stdout.clone()
@@ -183,4 +183,3 @@ fn cache_invalidation_on_level_change() {
         "expected CACHE_MISS on level change, got:\n{out_str}"
     );
 }
-

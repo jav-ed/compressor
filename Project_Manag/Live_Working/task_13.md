@@ -170,13 +170,13 @@ Required change:
 ### 3.3 Naming / Packaging
 
 Current state:
-- Still named `super_Compressor` (crate + binary).
+- Renamed to `compressor` (crate + binary) and moved to repo root.
 - Cache folder name is `Cache/Super_Compressor/`.
 
 Planned direction:
 - Root folder stays `compressor` (repo root).
 - Rust crate folder can be `Compressor/` (folder naming rule).
-- Rust binary/crate name should become `compressor`.
+- Rust binary/crate name is `compressor`.
 
 Decision needed:
 - Whether cache folder should remain `Cache/Super_Compressor/` for continuity, or be renamed (and how to migrate).
@@ -205,7 +205,7 @@ Pros:
 Cons:
 - Needs refactor for file-size/readability rules.
 - Needs cache path derivation fix (`CWD` → derived from `--dir`).
-- Needs repo-wide naming alignment (`super_Compressor` → `compressor`, folder `Compressor/`).
+- (Now done) Repo-wide naming alignment (`super_Compressor` → `compressor`, crate moved to repo root).
 
 ### Option B — Reimplement from Scratch
 
@@ -233,7 +233,7 @@ Goal:
 - Port the existing Task_13 cache implementation from:
   - `04_Webserver/astro-compressor/super_Compressor`
 - Into this repo (current workspace):
-  - `05_Webpages/compressor/super_Compressor`
+  - `05_Webpages/compressor`
 - While preserving semantics and aligning the few explicit misalignments.
 
 Non-goals (explicitly deferred):
@@ -244,7 +244,7 @@ Non-goals (explicitly deferred):
 
 Actions:
 - Record current state:
-  - current `super_Compressor/src/*`
+  - current `src/*`
   - current tests
 - Identify exact files to import from the other repo:
   - `src/cache_Hash.rs`
@@ -262,23 +262,23 @@ Done criteria:
 
 Actions:
 - Copy the Task_13 cache modules into this repo:
-  - add/replace `super_Compressor/src/cache_Hash.rs`
-  - add/replace `super_Compressor/src/cache_Index.rs`
-  - add/replace `super_Compressor/src/cache_Manager.rs`
-- Update `super_Compressor/src/main.rs` to include the cache behavior:
+  - add/replace `src/cache_Hash.rs`
+  - add/replace `src/cache_Index.rs`
+  - add/replace `src/cache_Manager.rs`
+- Update `src/main.rs` to include the cache behavior:
   - linux-only guard
   - cache flags
   - hit/miss restore/store logic per codec
   - sidecar exists => fatal
-- Update `super_Compressor/Cargo.toml`:
+- Update `Cargo.toml`:
   - add `blake3`, `serde`, `serde_json`
   - ensure dependency versions are compatible with existing lockfile/toolchain
 - Port tests:
-  - add `super_Compressor/tests/test_Cache.rs`
+  - add `tests/test_Cache.rs`
   - adjust existing tests if semantics changed (e.g. "skip" → "fatal if exists")
 
 Done criteria:
-- `cargo test` passes in `super_Compressor/`.
+- `cargo test` passes at repo root.
 - `tests/test_Cache.rs` exists and passes.
 - Behavior matches other implementation for:
   - cache hit hardlink restore
@@ -336,7 +336,7 @@ Actions:
 - Update docs in this repo so they match pipeline authority:
   - `Project_Manag/Docs/agents.md` (if it mentions outdated semantics)
   - `Project_Manag/Docs/compressor_Overview.md` (if needed)
-  - add/update `super_Compressor/README.md` to describe Task_13 cache behavior
+  - add/update README to describe Task_13 cache behavior
 - Ensure wording is framework-agnostic:
   - Astro is an example build step, not the owner.
 
@@ -347,7 +347,7 @@ Done criteria:
 ### 5.6 Step 5 — Final Verification Checklist
 
 Must pass:
-- `cargo test` in `super_Compressor/`
+- `cargo test` at repo root
 - Cache tests:
   - cache hit restores via hardlink (inode equality)
   - invalidation on file change
@@ -364,6 +364,5 @@ Manual sanity run (optional but recommended):
 ## 6) Follow-Up Milestone (After Task_13 Port)
 
 Rename plan (separate decision, separate task):
-- Rename Rust crate/binary: `super_Compressor` → `compressor`
 - Possibly rename cache folder: `Cache/Super_Compressor/` → `Cache/Compressor/` (with migration rules)
 - Update integration path and any docs/tests referencing the old name

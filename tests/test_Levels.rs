@@ -1,6 +1,6 @@
 #![allow(non_snake_case)]
 
-use super_Compressor::level_Config::{normalize_Brotli_Level, normalize_Gzip_Level, normalize_Zstd_Level};
+use compressor::level_Config::{normalize_Brotli_Level, normalize_Gzip_Level, normalize_Zstd_Level};
 
 #[test]
 fn brotli_level_clamped() {

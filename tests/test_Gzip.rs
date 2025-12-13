@@ -6,14 +6,14 @@ use std::path::Path;
 use tempfile::TempDir;
 
 fn run_bin(current_dir: &Path, args: &[&str]) -> assert_cmd::assert::Assert {
-    let mut cmd = cargo_bin_cmd!("super_Compressor");
+    let mut cmd = cargo_bin_cmd!("compressor");
     cmd.current_dir(current_dir);
     cmd.args(args);
     cmd.assert()
 }
 
 #[test]
-fn brotli_matches_golden() {
+fn gzip_matches_golden() {
     let tmp = TempDir::new().unwrap();
     let dist = tmp.path().join("dist");
     std::fs::create_dir_all(&dist).unwrap();
@@ -24,8 +24,8 @@ fn brotli_matches_golden() {
     run_bin(tmp.path(), &[
         "--dir",
         "dist",
-        "--brotli",
-        "--no-gzip",
+        "--gzip",
+        "--no-brotli",
         "--no-zstd",
         "--threads",
         "2",
@@ -33,7 +33,7 @@ fn brotli_matches_golden() {
     ])
     .success();
 
-    let produced = std::fs::read(input.with_extension("txt.br")).unwrap();
-    let golden = std::fs::read(manifest_dir.join("tests/golden/input_file_1.txt.br")).unwrap();
+    let produced = std::fs::read(input.with_extension("txt.gz")).unwrap();
+    let golden = std::fs::read(manifest_dir.join("tests/golden/input_file_1.txt.gz")).unwrap();
     assert_eq!(produced, golden);
 }

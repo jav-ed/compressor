@@ -27,15 +27,14 @@ pnpm-lock.yaml
 
 # rust build artifacts and scratch dist copies
 target/
-super_Compressor/target/
 **/dist_*/
 
 # compressed sidecars (allow fixtures/golden for tests)
 *.br
 *.gz
 *.zst
-!super_Compressor/tests/fixtures/**/*.*
-!super_Compressor/tests/golden/**/*.*
+!tests/fixtures/**/*.*
+!tests/golden/**/*.*
 
 # build webpage: 
 # pnpm astro build
