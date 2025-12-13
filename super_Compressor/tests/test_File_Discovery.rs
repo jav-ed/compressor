@@ -3,10 +3,12 @@
 use tempfile::TempDir;
 use walkdir::WalkDir;
 use assert_cmd::cargo::cargo_bin_cmd;
+use std::path::Path;
 
 // Helper to run the binary with common flags.
-fn run_bin(args: &[&str]) -> assert_cmd::assert::Assert {
+fn run_bin(current_dir: &Path, args: &[&str]) -> assert_cmd::assert::Assert {
     let mut cmd = cargo_bin_cmd!("super_Compressor");
+    cmd.current_dir(current_dir);
     cmd.args(args);
     cmd.assert()
 }
@@ -25,12 +27,13 @@ fn discovery_finds_only_supported_extensions_and_recurses() {
     std::fs::create_dir_all(root.join("nested")).unwrap();
     std::fs::write(root.join("nested/inner.txt"), "inner").unwrap();
 
-    run_bin(&[
+    run_bin(root, &[
         "--dir",
         root.to_str().unwrap(),
         "--brotli",
         "--no-gzip",
         "--no-zstd",
+        "--no-cache",
         "--threads",
         "2",
         "--no-color",
@@ -56,3 +59,4 @@ fn discovery_finds_only_supported_extensions_and_recurses() {
     // Should produce 4 .br files (index.html, style.css, script.js, nested/inner.txt)
     assert_eq!(sidecar_Count, 4);
 }
+

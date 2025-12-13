@@ -13,7 +13,6 @@ pub struct compression_Result {
     pub output_Path: PathBuf,
     pub input_Bytes: u64,
     pub output_Bytes: u64,
-    pub b_Skipped: bool,
 }
 
 // Aggregated metrics across all codecs. Values are atomic to keep updates cheap and safe from

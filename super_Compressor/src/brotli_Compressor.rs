@@ -54,12 +54,10 @@ pub fn compress_File_With_Brotli(input_Path: &Path, config: &brotli_Config) -> R
     let output_Path = parent_Dir.join(format!("{file_Name}.br"));
 
     if output_Path.exists() {
-        return Ok(compression_Result {
-            output_Path,
-            input_Bytes: 0,
-            output_Bytes: 0,
-            b_Skipped: true,
-        });
+        return Err(format!(
+            "Destination sidecar already exists (invariant violation): {}",
+            output_Path.display()
+        ));
     }
 
     let mut input_File = File::open(input_Path)
@@ -96,7 +94,6 @@ pub fn compress_File_With_Brotli(input_Path: &Path, config: &brotli_Config) -> R
         output_Path,
         input_Bytes: input_Size,
         output_Bytes: output_Size,
-        b_Skipped: false,
     })
 }
 
@@ -120,7 +117,6 @@ pub fn compress_All_Files_With_Brotli(
                                 output_Path: file_Path.clone(),
                                 input_Bytes: 0,
                                 output_Bytes: 0,
-                                b_Skipped: true,
                             }),
                         );
                     }

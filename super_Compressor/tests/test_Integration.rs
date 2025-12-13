@@ -4,10 +4,12 @@ use assert_cmd::cargo::cargo_bin_cmd;
 use tempfile::TempDir;
 use walkdir::WalkDir;
 use num_cpus;
+use std::path::Path;
 use super_Compressor::thread_Config::resolve_Thread_Count;
 
-fn run_bin(args: &[&str]) -> assert_cmd::assert::Assert {
+fn run_bin(current_dir: &Path, args: &[&str]) -> assert_cmd::assert::Assert {
     let mut cmd = cargo_bin_cmd!("super_Compressor");
+    cmd.current_dir(current_dir);
     cmd.args(args);
     cmd.assert()
 }
@@ -22,7 +24,7 @@ fn cli_errors_on_missing_dir_flag() {
 
 #[test]
 fn cli_errors_on_nonexistent_dir() {
-    run_bin(&["--dir", "not_real_dir", "--brotli", "--no-color"]).failure();
+    run_bin(Path::new("."), &["--dir", "not_real_dir", "--brotli", "--no-color"]).failure();
 }
 
 #[test]
@@ -35,12 +37,13 @@ fn cli_runs_all_codecs_parallel_and_produces_sidecars() {
         std::fs::write(file_path, format!("content_{i}")).unwrap();
     }
 
-    run_bin(&[
+    run_bin(root, &[
         "--dir",
         root.to_str().unwrap(),
         "--brotli",
         "--gzip",
         "--zstd",
+        "--no-cache",
         "--threads",
         "8",
         "--no-color",
@@ -73,11 +76,13 @@ fn cli_runs_all_codecs_parallel_and_produces_sidecars() {
 fn no_color_flag_removes_ansi_sequences() {
     let tmp = TempDir::new().unwrap();
     let root = tmp.path();
-    std::fs::write(root.join("file.txt"), "hello").unwrap();
+    let dist = root.join("dist");
+    std::fs::create_dir_all(&dist).unwrap();
+    std::fs::write(dist.join("file.txt"), "hello").unwrap();
 
-    let output = run_bin(&[
+    let output = run_bin(root, &[
         "--dir",
-        root.to_str().unwrap(),
+        "dist",
         "--brotli",
         "--no-gzip",
         "--no-zstd",

@@ -51,12 +51,10 @@ pub fn compress_File_With_Gzip(input_Path: &Path, config: &gzip_Config) -> Resul
     let output_Path = parent_Dir.join(format!("{file_Name}.gz"));
 
     if output_Path.exists() {
-        return Ok(compression_Result {
-            output_Path,
-            input_Bytes: 0,
-            output_Bytes: 0,
-            b_Skipped: true,
-        });
+        return Err(format!(
+            "Destination sidecar already exists (invariant violation): {}",
+            output_Path.display()
+        ));
     }
 
     let input_Data = fs::read(input_Path)
@@ -106,7 +104,6 @@ pub fn compress_File_With_Gzip(input_Path: &Path, config: &gzip_Config) -> Resul
             output_Path,
             input_Bytes: input_Data.len() as u64,
             output_Bytes: actual_Size as u64,
-            b_Skipped: false,
         })
     })();
 
@@ -137,7 +134,6 @@ pub fn compress_All_Files_With_Gzip(
                                 output_Path: file_Path.clone(),
                                 input_Bytes: 0,
                                 output_Bytes: 0,
-                                b_Skipped: true,
                             }),
                         );
                     }

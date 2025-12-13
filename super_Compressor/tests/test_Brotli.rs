@@ -2,10 +2,12 @@
 
 use assert_cmd::cargo::cargo_bin_cmd;
 use similar_asserts::assert_eq;
+use std::path::Path;
 use tempfile::TempDir;
 
-fn run_bin(args: &[&str]) -> assert_cmd::assert::Assert {
+fn run_bin(current_dir: &Path, args: &[&str]) -> assert_cmd::assert::Assert {
     let mut cmd = cargo_bin_cmd!("super_Compressor");
+    cmd.current_dir(current_dir);
     cmd.args(args);
     cmd.assert()
 }
@@ -13,16 +15,15 @@ fn run_bin(args: &[&str]) -> assert_cmd::assert::Assert {
 #[test]
 fn brotli_matches_golden() {
     let tmp = TempDir::new().unwrap();
-    let input = tmp.path().join("input_file_1.txt");
-    std::fs::copy(
-        "tests/golden/input_file_1.txt",
-        &input,
-    )
-    .unwrap();
+    let dist = tmp.path().join("dist");
+    std::fs::create_dir_all(&dist).unwrap();
+    let input = dist.join("input_file_1.txt");
+    let manifest_dir = Path::new(env!("CARGO_MANIFEST_DIR"));
+    std::fs::copy(manifest_dir.join("tests/golden/input_file_1.txt"), &input).unwrap();
 
-    run_bin(&[
+    run_bin(tmp.path(), &[
         "--dir",
-        tmp.path().to_str().unwrap(),
+        "dist",
         "--brotli",
         "--no-gzip",
         "--no-zstd",
@@ -33,6 +34,6 @@ fn brotli_matches_golden() {
     .success();
 
     let produced = std::fs::read(input.with_extension("txt.br")).unwrap();
-    let golden = std::fs::read("tests/golden/input_file_1.txt.br").unwrap();
+    let golden = std::fs::read(manifest_dir.join("tests/golden/input_file_1.txt.br")).unwrap();
     assert_eq!(produced, golden);
 }

@@ -9,7 +9,7 @@ This document captures the current state of our static-asset compression tool: w
   - **Gzip** via `libdeflate-sys` (libdeflate, faster than zlib)
   - **Zstd** via `zstd-sys` (libzstd)
 - Parallelized with Rayon: each codec runs across a custom thread pool (`--threads`), saturating multiple cores.
-- Idempotent: skips files if sidecar already exists.
+- Task 13 cache: avoids recompressing unchanged files by restoring cached sidecars via Linux hardlinks.
 
 ## Why these choices
 - Native C bindings give best-in-class speed and ratios (no JS/WASM).
@@ -34,11 +34,48 @@ Outputs:
   - `file.ext.br`
   - `file.ext.gz`
   - `file.ext.zst`
-- Logs per codec: start/end, OK/FAIL, SKIP if already present.
+- Logs per codec: start/end, OK/FAIL.
 - Metrics summary (Task 8): totals, ratios, per-codec durations printed at end of run.
 - Logs now color-coded/aligned (Task 9): per-file lines with status and Unicode arrow; `--no-color` flag disables ANSI for CI.
-- Automated test suite (Task 10): golden-file checks, discovery tests, skip semantics, integration CLI, and metrics snapshots via `cargo test`.
+- Automated test suite (Task 10+13): golden-file checks, discovery tests, cache semantics (hardlink hits + invalidation), integration CLI, and metrics snapshots via `cargo test`.
 - Auto threads (Task 12): `--threads auto` resolves to min(physical cores - 1, file count) with floor 1; logged for clarity; manual values still supported.
+
+## Task 13 — Cache semantics (pipeline-grade)
+
+Problem:
+- `astro build` wipes and recreates `dist/` every run.
+- High-quality compression (especially Brotli) is CPU-expensive.
+- Most files are unchanged across builds, so recompressing is wasted work.
+
+Solution:
+- The compressor maintains a **project-local cache** and restores cached sidecars via **hardlinks**.
+
+Cache location (default):
+- Derived from `--dir` (not from CWD):
+  - project root = parent of `--dir`
+  - cache root = `<project_root>/Cache/Super_Compressor/`
+
+Cache layout:
+```
+Cache/
+  Super_Compressor/
+    index.json
+    artifacts/
+      brotli/<hash>.br
+      gzip/<hash>.gz
+      zstd/<hash>.zst
+```
+
+Key invariants:
+- Linux-only, controlled environment.
+- `--dir` and cache must be on the same filesystem (hardlinks).
+- Destination sidecars must not already exist (no silent overwrite).
+- Corrupt index is recoverable (warn + cold rebuild); hardlink failures are fatal by default.
+
+Cache flags:
+- `--cache/--no-cache`: enable/disable cache (default ON).
+- `--force-recompress`: ignore cache hits; recompress everything (still refreshes cache if enabled).
+- `--allow-copy-fallback`: if hardlink fails, fall back to file copy (explicit opt-in only).
 
 ## Astro integration (Task 7 start)
 - Integration scaffold added at `Integrations/astro_super_compressor/index.ts`.
