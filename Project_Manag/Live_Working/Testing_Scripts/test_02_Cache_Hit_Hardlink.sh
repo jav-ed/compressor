@@ -52,15 +52,29 @@ require_no_sidecars_in_dist "$DIST_DIR"
 
 echo "Step 2: Run compressor (Brotli only)"
 OUT_FILE="$(mktemp -t compressor_test_02_XXXXXX.txt)"
-trap 'rm -f "$OUT_FILE"' EXIT
+if [[ "${KEEP_OUTPUT:-0}" == "1" ]]; then
+  echo "NOTE: KEEP_OUTPUT=1, preserving compressor output at: $OUT_FILE"
+else
+  trap 'rm -f "$OUT_FILE"' EXIT
+fi
 
-"$COMPRESSOR_BIN" \
+if [[ "${SHOW_OUTPUT:-0}" == "1" ]]; then
+  "$COMPRESSOR_BIN" \
+    --dir "$DIST_DIR" \
+    --brotli \
+    --no-gzip \
+    --no-zstd \
+    --threads auto \
+    --no-color | tee "$OUT_FILE"
+else
+  "$COMPRESSOR_BIN" \
   --dir "$DIST_DIR" \
   --brotli \
   --no-gzip \
   --no-zstd \
-  --threads auto \
-  --no-color | tee "$OUT_FILE" >/dev/null
+    --threads auto \
+    --no-color | tee "$OUT_FILE" >/dev/null
+fi
 
 echo "Step 3: Assert cache hits exist"
 if ! rg -n "\\[Brotli\\] CACHE_HIT" "$OUT_FILE" >/dev/null 2>&1; then
@@ -121,4 +135,3 @@ if [[ "$ARTIFACT_NLINK" -lt 2 ]]; then
 fi
 
 echo "Test 02 OK"
-
