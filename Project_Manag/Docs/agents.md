@@ -9,7 +9,7 @@ Purpose: orient agents/devs fast on how to use and extend the compressor.
 - Logging: color-coded/aligned; `--no-color` disables ANSI for CI.
 - Metrics: printed at end (totals, ratios, per-codec durations).
 - Task 13 cache: project-local `Cache/Super_Compressor/` with content+settings hashing + hardlink restore/store.
-- Astro integration: `Integrations/astro_super_compressor/index.ts` hooks `astro:build:done` and runs the binary.
+- Pipeline usage: run `compressor` after your static build step (Astro is only one example).
 
 ## Run locally
 ```sh
@@ -44,21 +44,6 @@ Coverage:
 - Golden outputs per codec (`tests/test_Brotli.rs`, `test_Gzip.rs`, `test_Zstd.rs`)
 - Discovery, cache semantics (hardlink hits + invalidation), metrics summary, CLI integration, parallel stress (100 files).
 
-## Astro integration usage
-In your Astro config:
-```ts
-import superCompressor from "./Integrations/astro_super_compressor";
-
-export default {
-  integrations: [
-    superCompressor({
-      // optional overrides: b_Enable_Brotli, b_Enable_Gzip, b_Enable_Zstd, worker_Threads, binary_Rel_Path
-    })
-  ]
-}
-```
-Assumes the release binary exists at `target/release/compressor[.exe]`.
-
 ## House rules
 - Naming: `camel_Case_With_Underline`; folders start uppercase.
 - Comments: explain intent/why; keep files <=300 lines.
@@ -71,4 +56,3 @@ Assumes the release binary exists at `target/release/compressor[.exe]`.
 - `src/metrics.rs`: aggregation + summary.
 - `src/log_Styles.rs`: color/alignment helpers.
 - `Project_Manag/Docs/compressor_Overview.md`: architecture summary.
-- `Integrations/astro_super_compressor/index.ts`: Astro hook.

@@ -77,17 +77,15 @@ Cache flags:
 - `--force-recompress`: ignore cache hits; recompress everything (still refreshes cache if enabled).
 - `--allow-copy-fallback`: if hardlink fails, fall back to file copy (explicit opt-in only).
 
-## Astro integration (Task 7 start)
-- Integration scaffold added at `Integrations/astro_super_compressor/index.ts`.
-- Hooks `astro:build:done`, then runs the Rust binary with chosen flags/threads.
-- Assumes `cargo build --release` has produced `target/release/compressor[.exe]`.
-- Logs from the Rust tool are forwarded into the Astro logger; build fails if compression fails.
+## Integration into a pipeline
 
-## Integration plan (Astro)
-- Add the CLI invocation to the `astro:build:done` hook (later task):
-  - Run `compressor` after Astro build finishes.
-  - Ensure this integration runs last so all assets are present.
-- For local dev/CI: `cargo run -- --dir dist --threads <cores>` after `pnpm astro build`.
+This tool is pipeline-centric and framework-agnostic:
+
+- Build step (example): `bun astro build` → produces `dist/`
+- Compress step: `compressor --dir dist`
+- Deploy step: transfer the prepared `dist/` (originals + sidecars)
+
+The compressor is deliberately not shipped as a framework plugin in this repo; integrations are treated as optional helpers outside the core tool.
 
 ## Notes / caveats
 - Naming: project follows `camel_Case_With_Underline` per house style; lints are relaxed accordingly.
