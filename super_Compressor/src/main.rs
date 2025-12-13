@@ -1,124 +1,58 @@
 #![allow(non_snake_case)]
 #![allow(non_camel_case_types)]
 
-use std::path::Path;
+// super_Compressor main entrypoint.
+//
+// Task 13 (Artifact Cache):
+// - Build tools wipe `dist/`, so compressed sidecars must be restored/rebuilt every build.
+// - This tool maintains a project-local cache at `Cache/Super_Compressor/` (gitignored).
+// - For cache hits, it restores `*.br/*.gz/*.zst` into `dist/` via hardlinks (fast, Linux-only).
+// - For cache misses, it compresses and then stores the produced sidecar into the cache.
+//
+// Failure policy (locked decisions):
+// - Corrupt/unreadable index.json => warn loudly, treat cache as empty (cold build).
+// - Missing artifact for an index entry => warn/info, treat as cache miss, recompress + heal.
+// - Hardlink failures (EXDEV, permissions, etc.) => fatal by default (unless --allow-copy-fallback).
+// - Destination sidecar already exists => fatal (invariant violation).
 use std::fs;
-use std::time::Instant;
-
-use colored::control;
-use clap::{ArgAction, Parser};
+use std::path::Path;
 
 mod brotli_Compressor;
+mod cache_Hash;
+mod cache_Index;
+mod cache_Manager;
+mod cache_Phase_Brotli;
+mod cache_Phase_Gzip;
+mod cache_Phase_Zstd;
+mod cache_Summary;
+mod cli_Config;
 mod file_Discovery;
 mod gzip_Compressor;
+mod level_Config;
 mod log_Styles;
 mod metrics;
 pub mod thread_Config;
 mod zstd_Compressor;
-mod level_Config;
-
-// CLI scaffold: parse toggles, report configuration, and ensure the target directory exists.
-// Compression logic is intentionally omitted in Task 1 to keep behavior predictable.
-#[derive(Parser, Debug)]
-#[command(
-    name = "super_Compressor",
-    version,
-    about = "High performance static asset compressor"
-)]
-struct cli_Args {
-    /// Directory to compress (e.g. dist folder)
-    #[arg(long = "dir")]
-    target_Dir: String,
-
-    /// Positive flag to enable Brotli compression
-    #[arg(long = "brotli", action = ArgAction::SetTrue)]
-    b_Enable_Brotli_Flag: bool,
-
-    /// Negative flag to disable Brotli compression
-    #[arg(long = "no-brotli", action = ArgAction::SetTrue)]
-    b_Disable_Brotli_Flag: bool,
-
-    /// Positive flag to enable gzip compression
-    #[arg(long = "gzip", action = ArgAction::SetTrue)]
-    b_Enable_Gzip_Flag: bool,
-
-    /// Negative flag to disable gzip compression
-    #[arg(long = "no-gzip", action = ArgAction::SetTrue)]
-    b_Disable_Gzip_Flag: bool,
-
-    /// Positive flag to enable zstd compression
-    #[arg(long = "zstd", action = ArgAction::SetTrue)]
-    b_Enable_Zstd_Flag: bool,
-
-    /// Negative flag to disable zstd compression
-    #[arg(long = "no-zstd", action = ArgAction::SetTrue)]
-    b_Disable_Zstd_Flag: bool,
-
-    /// Number of worker threads to use or `auto` to detect physical cores (capped by file count)
-    #[arg(long = "threads", default_value = "auto")]
-    worker_Threads: String,
-
-    /// Disable ANSI colors in output (useful for CI)
-    #[arg(long = "no-color", default_value_t = false)]
-    disable_Color: bool,
-
-    /// Brotli compression level (0-11), default 11
-    #[arg(long = "brotli-level", default_value_t = 11)]
-    brotli_Level: u32,
-
-    /// Gzip (libdeflate) compression level (1-12), default 12
-    #[arg(long = "gzip-level", default_value_t = 12)]
-    gzip_Level: u32,
-
-    /// Zstd compression level (1-22), default 19
-    #[arg(long = "zstd-level", default_value_t = 19)]
-    zstd_Level: i32,
-}
 
 fn main() {
-    let cli_Args {
+    if !cfg!(target_os = "linux") {
+        eprintln!("ERROR: super_Compressor is Linux-only (invariant).");
+        std::process::exit(1);
+    }
+
+    let cli_Config::resolved_Cli_Config {
         target_Dir,
-        b_Enable_Brotli_Flag,
-        b_Disable_Brotli_Flag,
-        b_Enable_Gzip_Flag,
-        b_Disable_Gzip_Flag,
-        b_Enable_Zstd_Flag,
-        b_Disable_Zstd_Flag,
+        b_Enable_Brotli,
+        b_Enable_Gzip,
+        b_Enable_Zstd,
         worker_Threads,
-        disable_Color,
         brotli_Level,
         gzip_Level,
         zstd_Level,
-    } = cli_Args::parse();
-
-    if disable_Color {
-        control::set_override(false);
-    }
-
-    // Flags default to true unless explicitly disabled, mirroring the intended CLI UX (--brotli / --no-brotli, etc.).
-    let b_Enable_Brotli = if b_Disable_Brotli_Flag {
-        false
-    } else if b_Enable_Brotli_Flag {
-        true
-    } else {
-        true
-    };
-
-    let b_Enable_Gzip = if b_Disable_Gzip_Flag {
-        false
-    } else if b_Enable_Gzip_Flag {
-        true
-    } else {
-        true
-    };
-
-    let b_Enable_Zstd = if b_Disable_Zstd_Flag {
-        false
-    } else if b_Enable_Zstd_Flag {
-        true
-    } else {
-        true
-    };
+        b_Enable_Cache,
+        b_Force_Recompress,
+        b_Allow_Copy_Fallback,
+    } = cli_Config::parse_And_Resolve();
 
     println!("----------------------------------------");
     println!("super_Compressor started");
@@ -126,6 +60,9 @@ fn main() {
     println!("Enable Brotli    : {}", b_Enable_Brotli);
     println!("Enable Gzip      : {}", b_Enable_Gzip);
     println!("Enable Zstd      : {}", b_Enable_Zstd);
+    println!("Enable Cache     : {}", b_Enable_Cache);
+    println!("Force Recompress : {}", b_Force_Recompress);
+    println!("Copy Fallback    : {}", b_Allow_Copy_Fallback);
     println!("Worker Threads   : {}", worker_Threads);
     println!("----------------------------------------");
 
@@ -163,182 +100,88 @@ fn main() {
     let normalized_Gzip_Level = level_Config::normalize_Gzip_Level(gzip_Level);
     let normalized_Zstd_Level = level_Config::normalize_Zstd_Level(zstd_Level);
 
-    // Phase 1: Brotli (highest ratio) runs first.
+    // Cache initialization (Task_13 alignment).
+    //
+    // The cache base is derived from `--dir`'s parent directory (project root), not from CWD.
+    // This makes the "cache and dist must be on the same filesystem" invariant explicit.
+    let mut cache_Index_Instance = if b_Enable_Cache {
+        let cache_Paths = cache_Manager::cache_Paths::resolve_From_Target_Dir(dir_Path)
+            .unwrap_or_else(|error| {
+                eprintln!("ERROR: Cache path resolution failed: {error}");
+                std::process::exit(1);
+            });
+        cache_Index::cache_Index::load_Or_Empty(&cache_Paths.index_Path)
+    } else {
+        cache_Index::cache_Index::default()
+    };
+    let cache_Paths_Instance = if b_Enable_Cache {
+        Some(
+            cache_Manager::cache_Paths::resolve_From_Target_Dir(dir_Path).unwrap_or_else(|error| {
+                eprintln!("ERROR: Cache path resolution failed: {error}");
+                std::process::exit(1);
+            }),
+        )
+    } else {
+        None
+    };
+
+    // Hardlink restores/stores are IO-bound; keep concurrency bounded to avoid disk thrash.
+    let io_Threads = resolved_Threads.min(4).max(1);
+    let mut cache_Summary_Instance = cache_Summary::cache_Summary::default();
+
     if b_Enable_Brotli {
-        println!(
-            "[Brotli] Starting parallel compression with {} worker threads (Level: {})",
-            resolved_Threads, normalized_Brotli_Level
-        );
-
-        let phase_Start = Instant::now();
-        let mut brotli_Config_Instance = brotli_Compressor::brotli_Config::default();
-        brotli_Config_Instance.quality_Level = normalized_Brotli_Level;
-        let compression_Results = brotli_Compressor::compress_All_Files_With_Brotli(
+        cache_Phase_Brotli::run_Brotli_Phase(
+            dir_Path,
             &discovered_Files,
-            &brotli_Config_Instance,
             resolved_Threads,
+            io_Threads,
+            normalized_Brotli_Level,
+            b_Enable_Cache,
+            b_Force_Recompress,
+            b_Allow_Copy_Fallback,
+            &mut cache_Index_Instance,
+            cache_Paths_Instance.as_ref(),
+            &metrics_Instance,
+            &mut cache_Summary_Instance,
         );
-
-        for (input_File, result) in compression_Results {
-            match result {
-                Ok(compression_Result) => {
-                    if !compression_Result.b_Skipped {
-                        metrics_Instance.record_brotli(
-                            compression_Result.input_Bytes,
-                            compression_Result.output_Bytes,
-                            None,
-                        );
-                    }
-                    let status_Label = if compression_Result.b_Skipped { "SKIP" } else { "OK" };
-                    println!(
-                        "{}",
-                        log_Styles::format_File_Result(
-                            "Brotli",
-                            status_Label,
-                            &input_File,
-                            Some(&compression_Result.output_Path),
-                            None
-                        )
-                    );
-                }
-                Err(error_Message) => {
-                    eprintln!(
-                        "{}",
-                        log_Styles::format_File_Result(
-                            "Brotli",
-                            "FAIL",
-                            &input_File,
-                            None,
-                            Some(error_Message.as_str())
-                        )
-                    );
-                }
-            }
-        }
-
-        metrics_Instance
-            .record_brotli(0, 0, Some(phase_Start.elapsed().as_millis() as u64));
-        println!("[Brotli] Parallel Brotli compression completed.");
     } else {
         println!("[Brotli] Disabled via CLI flag, skipping Brotli compression.");
     }
 
-    // Phase 2: Gzip (compat) runs after Brotli.
     if b_Enable_Gzip {
-        println!(
-            "[Gzip] Starting parallel compression with {} worker threads (Level: {})",
-            resolved_Threads, normalized_Gzip_Level
-        );
-
-        let phase_Start = Instant::now();
-        let mut gzip_Config_Instance = gzip_Compressor::gzip_Config::default();
-        gzip_Config_Instance.compression_Level = normalized_Gzip_Level;
-        let gzip_Results = gzip_Compressor::compress_All_Files_With_Gzip(
+        cache_Phase_Gzip::run_Gzip_Phase(
+            dir_Path,
             &discovered_Files,
-            &gzip_Config_Instance,
             resolved_Threads,
+            io_Threads,
+            normalized_Gzip_Level,
+            b_Enable_Cache,
+            b_Force_Recompress,
+            b_Allow_Copy_Fallback,
+            &mut cache_Index_Instance,
+            cache_Paths_Instance.as_ref(),
+            &metrics_Instance,
+            &mut cache_Summary_Instance,
         );
-
-        for (input_File, result) in gzip_Results {
-            match result {
-                Ok(compression_Result) => {
-                    if !compression_Result.b_Skipped {
-                        metrics_Instance.record_gzip(
-                            compression_Result.input_Bytes,
-                            compression_Result.output_Bytes,
-                            None,
-                        );
-                    }
-                    let status_Label = if compression_Result.b_Skipped { "SKIP" } else { "OK" };
-                    println!(
-                        "{}",
-                        log_Styles::format_File_Result(
-                            "Gzip",
-                            status_Label,
-                            &input_File,
-                            Some(&compression_Result.output_Path),
-                            None
-                        )
-                    );
-                }
-                Err(error_Message) => {
-                    eprintln!(
-                        "{}",
-                        log_Styles::format_File_Result(
-                            "Gzip",
-                            "FAIL",
-                            &input_File,
-                            None,
-                            Some(error_Message.as_str())
-                        )
-                    );
-                }
-            }
-        }
-
-        metrics_Instance
-            .record_gzip(0, 0, Some(phase_Start.elapsed().as_millis() as u64));
-        println!("[Gzip] Parallel gzip compression completed.");
     } else {
         println!("[Gzip] Disabled via CLI flag, skipping gzip compression.");
     }
 
-    // Phase 3: Zstd (fast) runs after gzip.
     if b_Enable_Zstd {
-        println!(
-            "[Zstd] Starting parallel compression with {} worker threads (Level: {})",
-            resolved_Threads, normalized_Zstd_Level
-        );
-
-        let phase_Start = Instant::now();
-        let mut zstd_Config_Instance = zstd_Compressor::zstd_Config::default();
-        zstd_Config_Instance.compression_Level = normalized_Zstd_Level;
-        let zstd_Results = zstd_Compressor::compress_All_Files_With_Zstd(
+        cache_Phase_Zstd::run_Zstd_Phase(
+            dir_Path,
             &discovered_Files,
-            &zstd_Config_Instance,
             resolved_Threads,
+            io_Threads,
+            normalized_Zstd_Level,
+            b_Enable_Cache,
+            b_Force_Recompress,
+            b_Allow_Copy_Fallback,
+            &mut cache_Index_Instance,
+            cache_Paths_Instance.as_ref(),
+            &metrics_Instance,
+            &mut cache_Summary_Instance,
         );
-
-        for (input_File, result) in zstd_Results {
-            match result {
-                Ok(compression_Result) => {
-                    if !compression_Result.b_Skipped {
-                        metrics_Instance.record_zstd(
-                            compression_Result.input_Bytes,
-                            compression_Result.output_Bytes,
-                            None,
-                        );
-                    }
-                    let status_Label = if compression_Result.b_Skipped { "SKIP" } else { "OK" };
-                    println!(
-                        "{}",
-                        log_Styles::format_File_Result(
-                            "Zstd",
-                            status_Label,
-                            &input_File,
-                            Some(&compression_Result.output_Path),
-                            None
-                        )
-                    );
-                }
-                Err(error_Message) => {
-                    eprintln!(
-                        "{}",
-                        log_Styles::format_File_Result(
-                            "Zstd",
-                            "FAIL",
-                            &input_File,
-                            None,
-                            Some(error_Message.as_str())
-                        )
-                    );
-                }
-            }
-        }
-
-        metrics_Instance
-            .record_zstd(0, 0, Some(phase_Start.elapsed().as_millis() as u64));
-        println!("[Zstd] Parallel Zstd compression completed.");
     } else {
         println!("[Zstd] Disabled via CLI flag, skipping Zstd compression.");
     }
@@ -350,4 +193,21 @@ fn main() {
         "Levels:\n  Brotli: {}\n  Gzip:   {}\n  Zstd:   {}",
         normalized_Brotli_Level, normalized_Gzip_Level, normalized_Zstd_Level
     );
+
+    if b_Enable_Cache {
+        println!();
+        println!("Cache summary:");
+        println!("  Brotli hits: {}", cache_Summary_Instance.brotli_Hits);
+        println!("  Brotli misses: {}", cache_Summary_Instance.brotli_Misses);
+        println!("  Gzip hits: {}", cache_Summary_Instance.gzip_Hits);
+        println!("  Gzip misses: {}", cache_Summary_Instance.gzip_Misses);
+        println!("  Zstd hits: {}", cache_Summary_Instance.zstd_Hits);
+        println!("  Zstd misses: {}", cache_Summary_Instance.zstd_Misses);
+
+        let cache_Paths = cache_Paths_Instance.as_ref().unwrap();
+        if let Err(error) = cache_Index_Instance.store_Atomic(&cache_Paths.index_Path) {
+            eprintln!("ERROR: Cache index write failed: {error}");
+            std::process::exit(1);
+        }
+    }
 }

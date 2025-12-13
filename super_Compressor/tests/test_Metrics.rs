@@ -2,9 +2,11 @@
 
 use assert_cmd::cargo::cargo_bin_cmd;
 use tempfile::TempDir;
+use std::path::Path;
 
-fn run_bin(args: &[&str]) -> assert_cmd::assert::Assert {
+fn run_bin(current_dir: &Path, args: &[&str]) -> assert_cmd::assert::Assert {
     let mut cmd = cargo_bin_cmd!("super_Compressor");
+    cmd.current_dir(current_dir);
     cmd.args(args);
     cmd.assert()
 }
@@ -13,12 +15,14 @@ fn run_bin(args: &[&str]) -> assert_cmd::assert::Assert {
 fn summary_contains_counts_and_ratios() {
     let tmp = TempDir::new().unwrap();
     let root = tmp.path();
-    std::fs::write(root.join("a.txt"), "alpha").unwrap();
-    std::fs::write(root.join("b.js"), "beta").unwrap();
+    let dist = root.join("dist");
+    std::fs::create_dir_all(&dist).unwrap();
+    std::fs::write(dist.join("a.txt"), "alpha").unwrap();
+    std::fs::write(dist.join("b.js"), "beta").unwrap();
 
-    let output = run_bin(&[
+    let output = run_bin(root, &[
         "--dir",
-        root.to_str().unwrap(),
+        "dist",
         "--brotli",
         "--gzip",
         "--zstd",
