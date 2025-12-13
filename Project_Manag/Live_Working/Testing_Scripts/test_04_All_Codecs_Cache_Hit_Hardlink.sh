@@ -58,7 +58,11 @@ require_no_sidecars_in_dist "$DIST_DIR"
 
 echo "Step 2: Run compressor (all codecs)"
 OUT_FILE="$(mktemp -t compressor_test_04_XXXXXX.txt)"
-trap 'rm -f "$OUT_FILE"' EXIT
+if [[ "${KEEP_OUTPUT:-0}" == "1" ]]; then
+  echo "NOTE: KEEP_OUTPUT=1, preserving compressor output at: $OUT_FILE"
+else
+  trap 'rm -f "$OUT_FILE"' EXIT
+fi
 
 "$COMPRESSOR_BIN" \
   --dir "$DIST_DIR" \
@@ -67,6 +71,14 @@ trap 'rm -f "$OUT_FILE"' EXIT
   --zstd \
   --threads auto \
   --no-color | tee "$OUT_FILE" >/dev/null
+
+if [[ "${SHOW_SUMMARY:-0}" == "1" ]]; then
+  echo "----------------------------------------"
+  echo "Compressor timing summary (from output):"
+  echo "----------------------------------------"
+  awk 'BEGIN{p=0} /Compression Summary/{p=1} p{print}' "$OUT_FILE"
+  echo "----------------------------------------"
+fi
 
 echo "Step 3: Assert cache hits exist for all codecs"
 for codec in Brotli Gzip Zstd; do
@@ -142,4 +154,3 @@ check_hardlink "Gzip" "gzip" "gz" "gzip"
 check_hardlink "Zstd" "zstd" "zst" "zstd"
 
 echo "Test 04 OK"
-
