@@ -77,6 +77,16 @@ If your `compressor` binary is somewhere else, override via env:
 - `COMPRESSOR_BIN=/abs/path/to/compressor bash Project_Manag/Live_Working/Testing_Scripts/test_04_All_Codecs_Cache_Hit_Hardlink.sh`
 - `COMPRESSOR_BIN=/abs/path/to/compressor bash Project_Manag/Live_Working/Testing_Scripts/test_05_Content_Change_Invalidation.sh`
 
+To see full `compressor` stdout (all CACHE_HIT / CACHE_MISS lines), set:
+- `SHOW_OUTPUT=1 bash Project_Manag/Live_Working/Testing_Scripts/test_02_Cache_Hit_Hardlink.sh`
+- `SHOW_OUTPUT=1 bash Project_Manag/Live_Working/Testing_Scripts/test_04_All_Codecs_Cache_Hit_Hardlink.sh`
+- `SHOW_OUTPUT=1 bash Project_Manag/Live_Working/Testing_Scripts/test_05_Content_Change_Invalidation.sh`
+
+To keep the captured output file for debugging (instead of deleting it), set:
+- `KEEP_OUTPUT=1 bash Project_Manag/Live_Working/Testing_Scripts/test_02_Cache_Hit_Hardlink.sh`
+- `KEEP_OUTPUT=1 bash Project_Manag/Live_Working/Testing_Scripts/test_04_All_Codecs_Cache_Hit_Hardlink.sh`
+- `KEEP_OUTPUT=1 bash Project_Manag/Live_Working/Testing_Scripts/test_05_Content_Change_Invalidation.sh`
+
 To verify the hardlink for a different file than `index.html`, set `FILE_REL`:
 - `FILE_REL=_astro/some_File.js bash Project_Manag/Live_Working/Testing_Scripts/test_02_Cache_Hit_Hardlink.sh`
 
