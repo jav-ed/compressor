@@ -15,7 +15,7 @@ use colored::control;
 // decide otherwise.
 #[derive(Parser, Debug)]
 #[command(
-    name = "super_Compressor",
+    name = "compressor",
     version,
     about = "High performance static asset compressor"
 )]
@@ -177,4 +177,3 @@ pub fn parse_And_Resolve() -> resolved_Cli_Config {
         b_Allow_Copy_Fallback,
     }
 }
-

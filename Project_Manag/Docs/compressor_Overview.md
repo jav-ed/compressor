@@ -3,7 +3,7 @@
 This document captures the current state of our static-asset compression tool: what we built, which libraries we chose, how to run it, and what’s next.
 
 ## What we built
-- A Rust CLI (`super_Compressor`) that post-processes Astro build output (or any static directory) and produces pre-compressed sidecars: `.br`, `.gz`, `.zst`.
+- A Rust CLI (`compressor`) that post-processes Astro build output (or any static directory) and produces pre-compressed sidecars: `.br`, `.gz`, `.zst`.
 - Uses native C libraries for maximum performance and quality:
   - **Brotli** via `brotli2` (libbrotli)
   - **Gzip** via `libdeflate-sys` (libdeflate, faster than zlib)
@@ -19,7 +19,7 @@ This document captures the current state of our static-asset compression tool: w
 - Rayon pools per codec so we can cap CPU usage explicitly.
 
 ## Current CLI usage
-From `super_Compressor/`:
+From repo root:
 ```sh
 cargo run -- --dir dist --brotli --gzip --zstd --threads 8
 ```
@@ -80,18 +80,18 @@ Cache flags:
 ## Astro integration (Task 7 start)
 - Integration scaffold added at `Integrations/astro_super_compressor/index.ts`.
 - Hooks `astro:build:done`, then runs the Rust binary with chosen flags/threads.
-- Assumes `cargo build --release` has produced `super_Compressor/target/release/super_Compressor[.exe]`.
+- Assumes `cargo build --release` has produced `target/release/compressor[.exe]`.
 - Logs from the Rust tool are forwarded into the Astro logger; build fails if compression fails.
 
 ## Integration plan (Astro)
 - Add the CLI invocation to the `astro:build:done` hook (later task):
-  - Run `super_Compressor` after Astro build finishes.
+  - Run `compressor` after Astro build finishes.
   - Ensure this integration runs last so all assets are present.
 - For local dev/CI: `cargo run -- --dir dist --threads <cores>` after `pnpm astro build`.
 
 ## Notes / caveats
 - Naming: project follows `camel_Case_With_Underline` per house style; lints are relaxed accordingly.
-- Test assets in `super_Compressor/dist/` are gitignored; keep real `dist/` outputs from builds.
+- Test assets live in `tests/` (fixtures + golden) and are explicitly whitelisted in `.gitignore`.
 - `brotli2` is lightly maintained but wraps stable libbrotli; we can fork if upstream lags on security/toolchain updates.
 
 ## Next steps

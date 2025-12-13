@@ -5,10 +5,10 @@ use tempfile::TempDir;
 use walkdir::WalkDir;
 use num_cpus;
 use std::path::Path;
-use super_Compressor::thread_Config::resolve_Thread_Count;
+use compressor::thread_Config::resolve_Thread_Count;
 
 fn run_bin(current_dir: &Path, args: &[&str]) -> assert_cmd::assert::Assert {
-    let mut cmd = cargo_bin_cmd!("super_Compressor");
+    let mut cmd = cargo_bin_cmd!("compressor");
     cmd.current_dir(current_dir);
     cmd.args(args);
     cmd.assert()
@@ -16,7 +16,7 @@ fn run_bin(current_dir: &Path, args: &[&str]) -> assert_cmd::assert::Assert {
 
 #[test]
 fn cli_errors_on_missing_dir_flag() {
-    cargo_bin_cmd!("super_Compressor")
+    cargo_bin_cmd!("compressor")
         .arg("--brotli")
         .assert()
         .failure();

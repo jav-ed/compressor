@@ -84,7 +84,7 @@ Git Push
 ↓
 Build (Astro)
 ↓
-Compression (super_Compressor)
+Compression (compressor)
 ↓
 Deploy (file transfer)
 ↓
@@ -138,7 +138,7 @@ Key invariant:
 Immediately after build:
 
 ```bash
-super_Compressor --dir dist
+compressor --dir dist
 ```
 
 What happens internally:

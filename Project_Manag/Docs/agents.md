@@ -3,7 +3,7 @@
 Purpose: orient agents/devs fast on how to use and extend the compressor.
 
 ## Core facts
-- Repo: Rust CLI `super_Compressor` that precompresses static assets to `.br`, `.gz`, `.zst`.
+- Repo: Rust CLI `compressor` that precompresses static assets to `.br`, `.gz`, `.zst`.
 - Codecs: Brotli (`brotli2`), Gzip (`libdeflate-sys`), Zstd (`zstd-sys`); all native C bindings.
 - Parallelism: Rayon thread pools per codec; `--threads` controls worker count.
 - Logging: color-coded/aligned; `--no-color` disables ANSI for CI.
@@ -33,7 +33,7 @@ cargo run -- --dir dist --brotli --gzip --zstd --threads auto --no-color
 ## Build binary for integration
 ```sh
 cargo build --release
-# binary at super_Compressor/target/release/super_Compressor[.exe]
+# binary at target/release/compressor[.exe]
 ```
 
 ## Tests
@@ -57,7 +57,7 @@ export default {
   ]
 }
 ```
-Assumes the release binary exists at `super_Compressor/target/release/super_Compressor[.exe]`.
+Assumes the release binary exists at `target/release/compressor[.exe]`.
 
 ## House rules
 - Naming: `camel_Case_With_Underline`; folders start uppercase.
@@ -65,10 +65,10 @@ Assumes the release binary exists at `super_Compressor/target/release/super_Comp
 - Invariants (Task 13): destination sidecars must not already exist (no silent overwrite); hardlink restore/store is strict by default.
 
 ## Files to know
-- `super_Compressor/src/main.rs`: CLI, phases, metrics, logging.
-- `super_Compressor/src/*_Compressor.rs`: per-codec logic.
-- `super_Compressor/src/cache_*.rs`: Task 13 cache hashing/index/hardlink helpers + per-codec phases.
-- `super_Compressor/src/metrics.rs`: aggregation + summary.
-- `super_Compressor/src/log_Styles.rs`: color/alignment helpers.
+- `src/main.rs`: CLI, phases, metrics, logging.
+- `src/*_Compressor.rs`: per-codec logic.
+- `src/cache_*.rs`: Task 13 cache hashing/index/hardlink helpers + per-codec phases.
+- `src/metrics.rs`: aggregation + summary.
+- `src/log_Styles.rs`: color/alignment helpers.
 - `Project_Manag/Docs/compressor_Overview.md`: architecture summary.
 - `Integrations/astro_super_compressor/index.ts`: Astro hook.
