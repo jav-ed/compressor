@@ -17,21 +17,41 @@
 use std::fs;
 use std::path::Path;
 
+// Module wiring note:
+// We keep a strict folder naming convention (folders start with a big letter), while keeping
+// module identifiers in `camel_Case_With_Underline`.
+// Rust's default module discovery expects lowercase folder names, so we wire modules explicitly.
+#[path = "Codecs/brotli_Compressor.rs"]
 mod brotli_Compressor;
+#[path = "Cache/cache_Hash.rs"]
 mod cache_Hash;
+#[path = "Cache/cache_Index.rs"]
 mod cache_Index;
+#[path = "Cache/cache_Manager.rs"]
 mod cache_Manager;
+#[path = "Cache/cache_Phase_Brotli.rs"]
 mod cache_Phase_Brotli;
+#[path = "Cache/cache_Phase_Gzip.rs"]
 mod cache_Phase_Gzip;
+#[path = "Cache/cache_Phase_Zstd.rs"]
 mod cache_Phase_Zstd;
+#[path = "Cache/cache_Summary.rs"]
 mod cache_Summary;
+#[path = "Cli/cli_Config.rs"]
 mod cli_Config;
+#[path = "File_System/file_Discovery.rs"]
 mod file_Discovery;
+#[path = "Codecs/gzip_Compressor.rs"]
 mod gzip_Compressor;
+#[path = "Cli/level_Config.rs"]
 mod level_Config;
+#[path = "Observability/log_Styles.rs"]
 mod log_Styles;
+#[path = "Observability/metrics.rs"]
 mod metrics;
+#[path = "Cli/thread_Config.rs"]
 pub mod thread_Config;
+#[path = "Codecs/zstd_Compressor.rs"]
 mod zstd_Compressor;
 
 fn main() {
