@@ -57,15 +57,20 @@ Example (Test 02: warm run cache hit + hardlink):
 Example (Test 03: all codecs output + cache populate):
 - `bash Project_Manag/Live_Working/Testing_Scripts/test_03_All_Codecs.sh`
 
+Example (Test 04: all codecs cache hit + hardlink):
+- `bash Project_Manag/Live_Working/Testing_Scripts/test_04_All_Codecs_Cache_Hit_Hardlink.sh`
+
 If your Bubble_Tea project lives somewhere else, pass it as arg1:
 - `bash Project_Manag/Live_Working/Testing_Scripts/test_01_Brotli_Only.sh /abs/path/to/0_Bubble_Tea`
 - `bash Project_Manag/Live_Working/Testing_Scripts/test_02_Cache_Hit_Hardlink.sh /abs/path/to/0_Bubble_Tea`
 - `bash Project_Manag/Live_Working/Testing_Scripts/test_03_All_Codecs.sh /abs/path/to/0_Bubble_Tea`
+- `bash Project_Manag/Live_Working/Testing_Scripts/test_04_All_Codecs_Cache_Hit_Hardlink.sh /abs/path/to/0_Bubble_Tea`
 
 If your `compressor` binary is somewhere else, override via env:
 - `COMPRESSOR_BIN=/abs/path/to/compressor bash Project_Manag/Live_Working/Testing_Scripts/test_01_Brotli_Only.sh`
 - `COMPRESSOR_BIN=/abs/path/to/compressor bash Project_Manag/Live_Working/Testing_Scripts/test_02_Cache_Hit_Hardlink.sh`
 - `COMPRESSOR_BIN=/abs/path/to/compressor bash Project_Manag/Live_Working/Testing_Scripts/test_03_All_Codecs.sh`
+- `COMPRESSOR_BIN=/abs/path/to/compressor bash Project_Manag/Live_Working/Testing_Scripts/test_04_All_Codecs_Cache_Hit_Hardlink.sh`
 
 To verify the hardlink for a different file than `index.html`, set `FILE_REL`:
 - `FILE_REL=_astro/some_File.js bash Project_Manag/Live_Working/Testing_Scripts/test_02_Cache_Hit_Hardlink.sh`
