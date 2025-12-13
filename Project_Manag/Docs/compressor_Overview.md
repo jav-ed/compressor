@@ -72,6 +72,10 @@ Key invariants:
 - Destination sidecars must not already exist (no silent overwrite).
 - Corrupt index is recoverable (warn + cold rebuild); hardlink failures are fatal by default.
 
+Index notes:
+- `index.json` is written atomically (temp file + rename), so its timestamp may change on each run.
+- Key order in `index.json` is deterministic (diff-friendly), but order is not semantically meaningful.
+
 Cache flags:
 - `--cache/--no-cache`: enable/disable cache (default ON).
 - `--force-recompress`: ignore cache hits; recompress everything (still refreshes cache if enabled).
