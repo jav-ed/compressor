@@ -5,7 +5,7 @@
 //
 // Task 13 (Artifact Cache):
 // - Build tools wipe `dist/`, so compressed sidecars must be restored/rebuilt every build.
-// - This tool maintains a project-local cache at `Cache/Compressor/` (gitignored).
+// - This tool maintains a project-local cache at `Cache/Super_Compressor/` (gitignored).
 // - For cache hits, it restores `*.br/*.gz/*.zst` into `dist/` via hardlinks (fast, Linux-only).
 // - For cache misses, it compresses and then stores the produced sidecar into the cache.
 //
@@ -70,6 +70,7 @@ fn main() {
         gzip_Level,
         zstd_Level,
         b_Enable_Cache,
+        cache_Dir,
         b_Force_Recompress,
         b_Allow_Copy_Fallback,
     } = cli_Config::parse_And_Resolve();
@@ -81,6 +82,13 @@ fn main() {
     println!("Enable Gzip      : {}", b_Enable_Gzip);
     println!("Enable Zstd      : {}", b_Enable_Zstd);
     println!("Enable Cache     : {}", b_Enable_Cache);
+    println!(
+        "Cache Directory  : {}",
+        cache_Dir
+            .as_deref()
+            .map(|path| path.display().to_string())
+            .unwrap_or_else(|| "derived from --dir".to_string())
+    );
     println!("Force Recompress : {}", b_Force_Recompress);
     println!("Copy Fallback    : {}", b_Allow_Copy_Fallback);
     println!("Worker Threads   : {}", worker_Threads);
@@ -120,29 +128,23 @@ fn main() {
     let normalized_Gzip_Level = level_Config::normalize_Gzip_Level(gzip_Level);
     let normalized_Zstd_Level = level_Config::normalize_Zstd_Level(zstd_Level);
 
-    // Cache initialization (Task_13 alignment).
-    //
-    // The cache base is derived from `--dir`'s parent directory (project root), not from CWD.
-    // This makes the "cache and dist must be on the same filesystem" invariant explicit.
-    let mut cache_Index_Instance = if b_Enable_Cache {
-        let cache_Paths = cache_Manager::cache_Paths::resolve_From_Target_Dir(dir_Path)
-            .unwrap_or_else(|error| {
-                eprintln!("ERROR: Cache path resolution failed: {error}");
-                std::process::exit(1);
-            });
-        cache_Index::cache_Index::load_Or_Empty(&cache_Paths.index_Path)
-    } else {
-        cache_Index::cache_Index::default()
-    };
+    // Nested client outputs pass an explicit persistent cache outside `dist`; ordinary static
+    // builds retain the repository-local path derived from `--dir`.
     let cache_Paths_Instance = if b_Enable_Cache {
         Some(
-            cache_Manager::cache_Paths::resolve_From_Target_Dir(dir_Path).unwrap_or_else(|error| {
-                eprintln!("ERROR: Cache path resolution failed: {error}");
-                std::process::exit(1);
-            }),
+            cache_Manager::cache_Paths::resolve(dir_Path, cache_Dir.as_deref()).unwrap_or_else(
+                |error| {
+                    eprintln!("ERROR: Cache path resolution failed: {error}");
+                    std::process::exit(1);
+                },
+            ),
         )
     } else {
         None
+    };
+    let mut cache_Index_Instance = match cache_Paths_Instance.as_ref() {
+        Some(cache_Paths) => cache_Index::cache_Index::load_Or_Empty(&cache_Paths.index_Path),
+        None => cache_Index::cache_Index::default(),
     };
 
     // Hardlink restores/stores are IO-bound; keep concurrency bounded to avoid disk thrash.

@@ -26,7 +26,7 @@ rsync -a --delete dist/ user@host:/var/www/site/releases/<release_id>/
 
 Notes:
 - `dist/` is expected to be ephemeral (wiped every build).
-- `Cache/Compressor/` is expected to be persistent and gitignored.
+- `Cache/Super_Compressor/` is expected to be persistent and gitignored.
 
 ---
 
@@ -36,12 +36,12 @@ Notes:
 <Project_Root>/
 ├─ dist/                     # build output (ephemeral)
 └─ Cache/
-   └─ Compressor/            # compression cache (persistent, gitignored)
+   └─ Super_Compressor/      # compression cache (persistent, gitignored)
 ```
 
 Why this matters:
 - `compressor` restores sidecars via hardlinks on cache hits.
-- Hardlinks require `dist/` and `Cache/Compressor/` to be on the same filesystem.
+- Hardlinks require `dist/` and `Cache/Super_Compressor/` to be on the same filesystem.
 
 ---
 
@@ -75,6 +75,11 @@ Force cold rebuild while keeping cache enabled:
 ./target/release/compressor --dir dist --force-recompress
 ```
 
+Nested client output with an explicit repository cache:
+```sh
+./target/release/compressor --dir dist/client --cache-dir Cache/Super_Compressor
+```
+
 ---
 
 ## Troubleshooting
@@ -87,7 +92,7 @@ Symptom:
 - error mentions EXDEV / cross-filesystem hardlink
 
 Fix:
-- ensure `dist/` and `Cache/Compressor/` are on the same mount
+- ensure `dist/` and `Cache/Super_Compressor/` are on the same mount
 - ensure you are not putting cache on `/tmp`, a docker volume, or a separate disk
 
 ### Destination sidecar already exists

@@ -30,7 +30,7 @@ Build command (uses `bun`, not `npm`):
 
 Expected layout after build:
 - `<project_root>/dist/` (created by Astro)
-- `<project_root>/Cache/Compressor/` (created/used by `compressor`, gitignored, persistent)
+- `<project_root>/Cache/Super_Compressor/` (created/used by `compressor`, gitignored, persistent)
 
 ---
 
@@ -39,8 +39,8 @@ Expected layout after build:
 - [ ] Linux host (hard invariant).
 - [ ] `dist/` exists (produced by `bun astro build`).
 - [ ] Cache filesystem invariant:
-  - `dist/` and `Cache/Compressor/` must be on the **same filesystem** for hardlinks.
-  - Suggested check: `df -T dist Cache/Compressor` (types + mounts should match).
+  - `dist/` and `Cache/Super_Compressor/` must be on the **same filesystem** for hardlinks.
+  - Suggested check: `df -T dist Cache/Super_Compressor` (types + mounts should match).
 
 ---
 
@@ -161,7 +161,7 @@ Why: we do not silently overwrite pipeline outputs; this surfaces broken orchest
 ## Same-filesystem hardlink invariant
 Why: Task 13 requires hardlinks to be deterministic and fast.
 
-- [ ] Put `Cache/Compressor/` on a different filesystem than `dist/` (only if you can do it safely).
+- [ ] Put `Cache/Super_Compressor/` on a different filesystem than `dist/` (only if you can do it safely).
 - [ ] Run with cache enabled.
 - [ ] Expect a hard failure (EXDEV) unless `--allow-copy-fallback` is explicitly enabled.
 
@@ -170,11 +170,11 @@ Why: Task 13 requires hardlinks to be deterministic and fast.
 # E) Task 13 Cache Semantics (the core)
 
 ## 1) Cold run populates cache
-- [ ] Ensure `Cache/Compressor/` does not exist (or is empty).
+- [ ] Ensure `Cache/Super_Compressor/` does not exist (or is empty).
 - [ ] Run `compressor` on `dist/`.
 - [ ] Expect mostly cache misses and compression work.
-- [ ] Expect `Cache/Compressor/index.json` to be created.
-- [ ] Expect artifacts under `Cache/Compressor/artifacts/<codec>/...`.
+- [ ] Expect `Cache/Super_Compressor/index.json` to be created.
+- [ ] Expect artifacts under `Cache/Super_Compressor/artifacts/<codec>/...`.
 
 ## 2) Warm run restores via hardlink (cache hit)
 Why: this is the main performance win.
@@ -201,7 +201,7 @@ Why: this is the main performance win.
 ## 5) Cache healing
 Why: cache corruption should be recoverable, but not silently ignored.
 
-- [ ] Corrupt `Cache/Compressor/index.json` (truncate or write invalid JSON).
+- [ ] Corrupt `Cache/Super_Compressor/index.json` (truncate or write invalid JSON).
 - [ ] Run `compressor`.
 - [ ] Expect a loud warning and a cold-cache rebuild (not a crash).
 

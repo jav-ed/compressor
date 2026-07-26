@@ -11,7 +11,7 @@ Docs entry point:
 - Parallelism: Rayon thread pools per codec; `--threads` controls worker count.
 - Logging: color-coded/aligned; `--no-color` disables ANSI for CI.
 - Metrics: printed at end (totals, ratios, per-codec durations).
-- Task 13 cache: project-local `Cache/Compressor/` with content+settings hashing + hardlink restore/store.
+- Task 13 cache: project-local `Cache/Super_Compressor/` with content+settings hashing + hardlink restore/store.
 - Pipeline usage: run `compressor` after your static build step (Astro is only one example).
 
 ## Run locally

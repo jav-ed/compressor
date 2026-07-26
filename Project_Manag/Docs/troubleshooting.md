@@ -17,7 +17,7 @@ Typical causes:
 Fix:
 - ensure both paths are on the same filesystem:
   - `<project_root>/dist/`
-  - `<project_root>/Cache/Compressor/`
+  - `<project_root>/Cache/Super_Compressor/`
 
 Notes:
 - `--allow-copy-fallback` exists but is an explicit escape hatch; do not enable it silently.
@@ -45,7 +45,7 @@ Fix:
 ## Cache index corruption warning
 
 Meaning:
-- `Cache/Compressor/index.json` is unreadable/corrupt.
+- `Cache/Super_Compressor/index.json` is unreadable/corrupt.
 
 Behavior:
 - Warns loudly.

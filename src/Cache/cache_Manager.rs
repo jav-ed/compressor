@@ -7,8 +7,8 @@ use std::path::{Path, PathBuf};
 
 // Linux errno for cross-device link.
 //
-// We treat EXDEV as a fatal invariant violation by default because Task 13 requires `dist/` and
-// `Cache/Compressor/` to live on the same filesystem to enable hardlink restores.
+// We treat EXDEV as a fatal invariant violation by default because the compressed output and
+// `Cache/Super_Compressor/` must live on the same filesystem to enable hardlink restores.
 //
 // We use `raw_os_error == 18` because `std::io::ErrorKind::CrossDeviceLink` is not available on
 // older toolchains.
@@ -46,28 +46,20 @@ pub struct cache_Paths {
 }
 
 impl cache_Paths {
-    pub fn resolve_From_Target_Dir(target_Dir_Path: &Path) -> Result<Self, String> {
-        // Task_13 alignment rule:
-        // The cache location must be derived from `--dir`, not from CWD, so the "same filesystem"
-        // hardlink invariant is explicit and not implicit.
-        //
-        // We treat the project root as the parent directory of `--dir`:
-        //   <Project_Root>/dist/   (or any output dir)
-        //   <Project_Root>/Cache/Compressor/
-        //
-        // This keeps the cache:
-        // - project-local
-        // - colocated with the build output
-        // - strongly implying the same mount (required for hardlinks)
-        let cwd = std::env::current_dir().map_err(|error| format!("Failed to get CWD: {error}"))?;
+    pub fn resolve(
+        target_Dir_Path: &Path,
+        explicit_Cache_Dir: Option<&Path>,
+    ) -> Result<Self, String> {
+        let cwd = std::env::current_dir()
+            .map_err(|error| format!("Failed to read the current directory: {error}"))?;
+        let canonical_Cwd = fs::canonicalize(&cwd)
+            .map_err(|error| format!("Failed to canonicalize {}: {error}", cwd.display()))?;
         let absolute_Target_Dir = if target_Dir_Path.is_absolute() {
             target_Dir_Path.to_path_buf()
         } else {
-            cwd.join(target_Dir_Path)
+            canonical_Cwd.join(target_Dir_Path)
         };
 
-        // Canonicalize so relative paths and symlinks do not create multiple cache roots.
-        // Failure here indicates a broken environment or invalid `--dir`.
         let canonical_Target_Dir = fs::canonicalize(&absolute_Target_Dir).map_err(|error| {
             format!(
                 "Failed to canonicalize target dir {}: {error}",
@@ -75,14 +67,34 @@ impl cache_Paths {
             )
         })?;
 
-        let project_Root = canonical_Target_Dir
-            .parent()
-            .ok_or_else(|| format!("Target dir has no parent (cannot derive project root): {}", canonical_Target_Dir.display()))?;
+        let base = if let Some(cache_Dir) = explicit_Cache_Dir {
+            let absolute_Cache_Dir = if cache_Dir.is_absolute() {
+                cache_Dir.to_path_buf()
+            } else {
+                canonical_Cwd.join(cache_Dir)
+            };
 
-        // Cache directory naming:
-        // We intentionally keep this path project-local and explicit so pipeline users can reason
-        // about filesystem invariants (hardlinks require same mount as `--dir`).
-        let base = project_Root.join("Cache").join("Compressor");
+            // A cache inside the build output would be wiped by the next build and could be
+            // discovered or packaged as a release artifact.
+            if absolute_Cache_Dir.starts_with(&canonical_Target_Dir) {
+                return Err(format!(
+                    "Explicit cache directory {} must be outside compressed output {}.",
+                    absolute_Cache_Dir.display(),
+                    canonical_Target_Dir.display()
+                ));
+            }
+
+            absolute_Cache_Dir
+        } else {
+            let project_Root = canonical_Target_Dir.parent().ok_or_else(|| {
+                format!(
+                    "Target dir has no parent from which to derive Cache/Super_Compressor: {}",
+                    canonical_Target_Dir.display()
+                )
+            })?;
+            project_Root.join("Cache").join("Super_Compressor")
+        };
+
         Ok(Self {
             index_Path: base.join("index.json"),
             artifacts_Base_Dir: base.join("artifacts"),

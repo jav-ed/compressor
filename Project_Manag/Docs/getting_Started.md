@@ -27,10 +27,10 @@ This assumes:
 
 The cache is **project-local** and derived from `--dir` (not from CWD):
 - project root = parent of `--dir`
-- cache root = `<project_root>/Cache/Compressor/`
+- cache root = `<project_root>/Cache/Super_Compressor/`
 
 Hardlink restores require:
-- `dist/` and `Cache/Compressor/` on the **same filesystem**
+- `dist/` and `Cache/Super_Compressor/` on the **same filesystem**
 
 ---
 
