@@ -3,6 +3,7 @@
 
 use clap::{ArgAction, Parser};
 use colored::control;
+use std::path::PathBuf;
 
 // CLI parsing + deterministic resolution rules.
 //
@@ -76,6 +77,10 @@ struct cli_Args {
     #[arg(long = "no-cache", action = ArgAction::SetTrue)]
     b_Disable_Cache_Flag: bool,
 
+    /// Explicit persistent cache directory for nested build outputs
+    #[arg(long = "cache-dir", value_name = "PATH")]
+    cache_Dir: Option<PathBuf>,
+
     /// Ignore cache and recompress everything (still refreshes cache if enabled)
     #[arg(long = "force-recompress", default_value_t = false)]
     b_Force_Recompress: bool,
@@ -95,6 +100,7 @@ pub struct resolved_Cli_Config {
     pub gzip_Level: u32,
     pub zstd_Level: i32,
     pub b_Enable_Cache: bool,
+    pub cache_Dir: Option<PathBuf>,
     pub b_Force_Recompress: bool,
     pub b_Allow_Copy_Fallback: bool,
 }
@@ -115,6 +121,7 @@ pub fn parse_And_Resolve() -> resolved_Cli_Config {
         zstd_Level,
         b_Enable_Cache_Flag,
         b_Disable_Cache_Flag,
+        cache_Dir,
         b_Force_Recompress,
         b_Allow_Copy_Fallback,
     } = cli_Args::parse();
@@ -163,6 +170,13 @@ pub fn parse_And_Resolve() -> resolved_Cli_Config {
         true
     };
 
+    if !b_Enable_Cache && cache_Dir.is_some() {
+        eprintln!(
+            "ERROR: --cache-dir cannot be combined with --no-cache because the explicit cache would never be used."
+        );
+        std::process::exit(2);
+    }
+
     resolved_Cli_Config {
         target_Dir,
         b_Enable_Brotli,
@@ -173,6 +187,7 @@ pub fn parse_And_Resolve() -> resolved_Cli_Config {
         gzip_Level,
         zstd_Level,
         b_Enable_Cache,
+        cache_Dir,
         b_Force_Recompress,
         b_Allow_Copy_Fallback,
     }

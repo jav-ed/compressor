@@ -98,6 +98,9 @@ Cache enablement rule:
 
 Flags:
 - `--cache` / `--no-cache`
+- `--cache-dir <PATH>`
+  - Uses an explicit persistent cache directory when `--dir` targets a nested build folder.
+  - The cache must remain outside the compressed output tree.
 - `--force-recompress`
   - Ignores cache hits and recompresses everything (still refreshes cache if enabled)
 - `--allow-copy-fallback`
@@ -106,7 +109,8 @@ Flags:
 Cache location (default):
 - Derived from `--dir` (not from CWD)
 - project root = parent of `--dir`
-- cache root = `<project_root>/Cache/Compressor/`
+- cache root = `<project_root>/Cache/Super_Compressor/`
+- `--cache-dir` replaces the derived root when supplied
 
 Cache invariants:
 - Linux-only

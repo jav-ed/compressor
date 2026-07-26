@@ -53,7 +53,7 @@ Solution:
 Cache location (default):
 - Derived from `--dir` (not from CWD):
   - project root = parent of `--dir`
-  - cache root = `<project_root>/Cache/Compressor/`
+  - cache root = `<project_root>/Cache/Super_Compressor/`
 
 Cache layout:
 ```
@@ -103,4 +103,4 @@ This tool is already pipeline-ready. Future work should be deliberate and should
 - Add an advanced `--cache-dir` override (with strict same-filesystem requirement).
 - Add a first-class “supported extensions” doc or configurable extension list (only if we can keep behavior boring and deterministic).
 - Reduce double-reads (hash + compression) if profiling shows it matters.
-- If you have an older cache directory from a previous version, rename it to `Cache/Compressor/` to reuse it (optional).
+- Pipelines with a nested output such as `dist/client` must pass `--cache-dir Cache/Super_Compressor`.
