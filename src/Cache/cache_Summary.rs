@@ -16,3 +16,20 @@ pub struct cache_Summary {
     pub zstd_Misses: usize,
 }
 
+impl cache_Summary {
+    pub fn total_Hits(&self) -> usize {
+        self.brotli_Hits + self.gzip_Hits + self.zstd_Hits
+    }
+
+    pub fn total_Misses(&self) -> usize {
+        self.brotli_Misses + self.gzip_Misses + self.zstd_Misses
+    }
+
+    pub fn result_Label(&self) -> &'static str {
+        match (self.total_Hits(), self.total_Misses()) {
+            (_, 0) => "FULL CACHE REUSE: no asset was recompressed",
+            (0, _) => "COLD CACHE: every sidecar was compressed and stored",
+            _ => "PARTIAL CACHE REUSE: only cache misses were compressed",
+        }
+    }
+}

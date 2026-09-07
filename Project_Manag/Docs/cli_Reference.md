@@ -34,14 +34,15 @@ CI-friendly (disable ANSI colors):
 
 ## Supported file discovery
 
-The compressor only targets “compressible” text-like assets.
+The compressor targets text-like assets and WebAssembly binaries that benefit from reusable HTTP sidecars.
 
 Current hardcoded extensions (case-insensitive):
-- `html`, `css`, `js`, `mjs`, `cjs`, `json`, `svg`, `xml`, `txt`
+- `html`, `css`, `js`, `mjs`, `cjs`, `json`, `svg`, `xml`, `txt`, `wasm`
 
 Notes:
 - This list is currently code-defined (not configurable via CLI).
 - Sidecar files themselves (`.br/.gz/.zst`) are never inputs.
+- Brotli uses text mode for text-like assets and generic mode for `.wasm`.
 
 ---
 

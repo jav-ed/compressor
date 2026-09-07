@@ -18,7 +18,8 @@ This document lists the intentional constraints of the `compressor` CLI so pipel
 - Destination sidecars must **not** already exist:
   - if `file.ext.br` exists, the run fails (no silent overwrite).
 - Only a fixed set of “compressible” extensions are discovered (currently not CLI-configurable):
-  - `html`, `css`, `js`, `mjs`, `cjs`, `json`, `svg`, `xml`, `txt`
+  - `html`, `css`, `js`, `mjs`, `cjs`, `json`, `svg`, `xml`, `txt`, `wasm`
+- Brotli selects generic mode for `.wasm`; the remaining supported extensions use text mode.
 
 ---
 

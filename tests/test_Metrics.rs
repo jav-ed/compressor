@@ -1,8 +1,8 @@
 #![allow(non_snake_case)]
 
 use assert_cmd::cargo::cargo_bin_cmd;
-use tempfile::TempDir;
 use std::path::Path;
+use tempfile::TempDir;
 
 fn run_bin(current_dir: &Path, args: &[&str]) -> assert_cmd::assert::Assert {
     let mut cmd = cargo_bin_cmd!("compressor");
@@ -20,16 +20,19 @@ fn summary_contains_counts_and_ratios() {
     std::fs::write(dist.join("a.txt"), "alpha").unwrap();
     std::fs::write(dist.join("b.js"), "beta").unwrap();
 
-    let output = run_bin(root, &[
-        "--dir",
-        "dist",
-        "--brotli",
-        "--gzip",
-        "--zstd",
-        "--threads",
-        "2",
-        "--no-color",
-    ])
+    let output = run_bin(
+        root,
+        &[
+            "--dir",
+            "dist",
+            "--brotli",
+            "--gzip",
+            "--zstd",
+            "--threads",
+            "2",
+            "--no-color",
+        ],
+    )
     .success()
     .get_output()
     .stdout
@@ -38,7 +41,10 @@ fn summary_contains_counts_and_ratios() {
     let out_str = String::from_utf8_lossy(&output);
     // Check summary labels exist
     let summary_present = out_str.contains("Compression Summary");
-    let counts_present = out_str.contains("Files compressed:");
+    let counts_present = out_str.contains("Sidecars produced (compressed or restored):");
     let ratios_present = out_str.contains("ratio");
-    assert!(summary_present && counts_present && ratios_present, "summary missing fields");
+    assert!(
+        summary_present && counts_present && ratios_present,
+        "summary missing fields"
+    );
 }

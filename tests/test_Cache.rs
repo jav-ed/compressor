@@ -78,7 +78,11 @@ fn cache_hit_restores_artifact_hardlink() {
 
     let artifact_meta = std::fs::metadata(&artifact).unwrap();
     let dist_meta = std::fs::metadata(&dist_sidecar).unwrap();
-    assert_eq!(artifact_meta.ino(), dist_meta.ino(), "expected hardlink (same inode)");
+    assert_eq!(
+        artifact_meta.ino(),
+        dist_meta.ino(),
+        "expected hardlink (same inode)"
+    );
     assert!(artifact_meta.nlink() >= 2, "expected link count >= 2");
 }
 
@@ -182,4 +186,63 @@ fn cache_invalidation_on_level_change() {
         out_str.contains("[Brotli] CACHE_MISS"),
         "expected CACHE_MISS on level change, got:\n{out_str}"
     );
+}
+
+#[test]
+fn wasm_cache_restores_all_codecs_and_separates_brotli_modes() {
+    use std::io::Read;
+
+    let tmp = TempDir::new().unwrap();
+    let root = tmp.path();
+    let dist = root.join("dist");
+    std::fs::create_dir(&dist).unwrap();
+    let original = b"\0asm\x01\0\0\0";
+    // Equal bytes under different extensions must use distinct Brotli mode keys.
+    for file in ["codec.wasm", "same-bytes.txt"] {
+        std::fs::write(dist.join(file), original).unwrap();
+    }
+    let args = [
+        "--dir",
+        "dist",
+        "--brotli",
+        "--gzip",
+        "--zstd",
+        "--no-color",
+    ];
+    run_bin(root, &args);
+    assert_ne!(
+        load_index_hash(root, "codec.wasm", "brotli"),
+        load_index_hash(root, "same-bytes.txt", "brotli")
+    );
+
+    // Model a fresh build with identical inputs and no pre-existing sidecars.
+    for file in ["codec.wasm", "same-bytes.txt"] {
+        for extension in ["br", "gz", "zst"] {
+            std::fs::remove_file(dist.join(format!("{file}.{extension}"))).unwrap();
+        }
+    }
+    let stdout = run_bin(root, &args);
+    let output = String::from_utf8_lossy(&stdout);
+    for codec in ["Brotli", "Gzip", "Zstd"] {
+        assert_eq!(output.matches(&format!("[{codec}] CACHE_HIT")).count(), 2);
+    }
+    assert!(!output.contains("CACHE_MISS"));
+    for (codec, extension) in [("brotli", "br"), ("gzip", "gz"), ("zstd", "zst")] {
+        let hash = load_index_hash(root, "codec.wasm", codec);
+        let artifact = root.join(format!(
+            "Cache/Super_Compressor/artifacts/{codec}/{hash}.{extension}"
+        ));
+        assert_eq!(
+            std::fs::metadata(artifact).unwrap().ino(),
+            std::fs::metadata(dist.join(format!("codec.wasm.{extension}")))
+                .unwrap()
+                .ino()
+        );
+    }
+    let file = std::fs::File::open(dist.join("codec.wasm.br")).unwrap();
+    let mut decoded = Vec::new();
+    brotli2::read::BrotliDecoder::new(file)
+        .read_to_end(&mut decoded)
+        .unwrap();
+    assert_eq!(decoded, original);
 }
