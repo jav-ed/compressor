@@ -7,8 +7,10 @@ use std::path::{Path, PathBuf};
 
 use walkdir::WalkDir;
 
-// Single responsibility: collect compressible files for later compression phases.
-const compressible_Extensions: [&str; 9] = ["html", "css", "js", "mjs", "cjs", "json", "svg", "xml", "txt"];
+// Single responsibility: collect HTTP-compressible files for later compression phases.
+const compressible_Extensions: [&str; 10] = [
+    "html", "css", "js", "mjs", "cjs", "json", "svg", "xml", "txt", "wasm",
+];
 
 pub fn discover_Compressible_Files(target_Dir: &Path) -> Vec<PathBuf> {
     let mut discovered_Files: Vec<PathBuf> = WalkDir::new(target_Dir)

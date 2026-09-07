@@ -1,9 +1,9 @@
 #![allow(non_snake_case)]
 
-use tempfile::TempDir;
-use walkdir::WalkDir;
 use assert_cmd::cargo::cargo_bin_cmd;
 use std::path::Path;
+use tempfile::TempDir;
+use walkdir::WalkDir;
 
 // Helper to run the binary with common flags.
 fn run_bin(current_dir: &Path, args: &[&str]) -> assert_cmd::assert::Assert {
@@ -26,21 +26,26 @@ fn discovery_finds_only_supported_extensions_and_recurses() {
     std::fs::write(root.join(".DS_Store"), "noise").unwrap();
     std::fs::create_dir_all(root.join("nested")).unwrap();
     std::fs::write(root.join("nested/inner.txt"), "inner").unwrap();
+    std::fs::write(root.join("codec.wasm"), b"\0asm\x01\0\0\0").unwrap();
+    std::fs::write(root.join("nested/codec.WASM"), b"\0asm\x01\0\0\0").unwrap();
 
-    run_bin(root, &[
-        "--dir",
-        root.to_str().unwrap(),
-        "--brotli",
-        "--no-gzip",
-        "--no-zstd",
-        "--no-cache",
-        "--threads",
-        "2",
-        "--no-color",
-    ])
+    run_bin(
+        root,
+        &[
+            "--dir",
+            root.to_str().unwrap(),
+            "--brotli",
+            "--no-gzip",
+            "--no-zstd",
+            "--no-cache",
+            "--threads",
+            "2",
+            "--no-color",
+        ],
+    )
     .success();
 
-    // Expect only compressible sidecars (html, css, js, txt) including nested txt.
+    // Include binary WASM and uppercase extensions; leave images and hidden files alone.
     let mut sidecar_Count = 0;
     for entry in WalkDir::new(root) {
         let entry = entry.unwrap();
@@ -56,6 +61,6 @@ fn discovery_finds_only_supported_extensions_and_recurses() {
             }
         }
     }
-    // Should produce 4 .br files (index.html, style.css, script.js, nested/inner.txt)
-    assert_eq!(sidecar_Count, 4);
+    // Four text assets and two WASM assets must be discovered.
+    assert_eq!(sidecar_Count, 6);
 }

@@ -119,7 +119,11 @@ impl compression_Metrics {
         let mut output = String::new();
         let separator = "────────────────────────────────────────";
         let _ = writeln!(&mut output, "{}", separator);
-        let _ = writeln!(&mut output, "{}", log_Styles::style_Header("Compression Summary"));
+        let _ = writeln!(
+            &mut output,
+            "{}",
+            log_Styles::style_Header("Compression Summary")
+        );
         let _ = writeln!(&mut output, "{}", separator);
         let _ = writeln!(
             &mut output,
@@ -152,7 +156,7 @@ impl compression_Metrics {
         let _ = writeln!(
             &mut output,
             "{}",
-            log_Styles::style_Metric_Label("Files compressed:")
+            log_Styles::style_Metric_Label("Sidecars produced (compressed or restored):")
         );
         let _ = writeln!(
             &mut output,
@@ -182,7 +186,7 @@ impl compression_Metrics {
         let _ = writeln!(
             &mut output,
             "{}",
-            log_Styles::style_Metric_Label("Time spent:")
+            log_Styles::style_Metric_Label("Codec phase time (compression or cache restore):")
         );
         let _ = writeln!(
             &mut output,

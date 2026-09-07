@@ -105,21 +105,31 @@ fn main() {
 
     // Collect all candidate files once; reuse for each codec phase.
     let discovered_Files = file_Discovery::discover_Compressible_Files(dir_Path);
-    println!("Total compressible files discovered: {}", discovered_Files.len());
+    println!(
+        "Total compressible files discovered: {}",
+        discovered_Files.len()
+    );
     let total_Input_Bytes: u64 = discovered_Files
         .iter()
         .filter_map(|path| fs::metadata(path).ok().map(|meta| meta.len()))
         .sum();
     metrics_Instance.set_total_input_bytes(total_Input_Bytes);
 
-    let resolved_Threads = thread_Config::resolve_Thread_Count(&worker_Threads, discovered_Files.len());
+    let resolved_Threads =
+        thread_Config::resolve_Thread_Count(&worker_Threads, discovered_Files.len());
     if worker_Threads.eq_ignore_ascii_case("auto") {
         println!("[Threads] Auto-mode selected");
-        println!("[Threads] Physical cores: {}", num_cpus::get_physical().max(1));
+        println!(
+            "[Threads] Physical cores: {}",
+            num_cpus::get_physical().max(1)
+        );
         println!("[Threads] File count: {}", discovered_Files.len());
         println!("[Threads] Using {} worker threads", resolved_Threads);
     } else if resolved_Threads == 1 && worker_Threads.parse::<usize>().is_err() {
-        println!("[Threads] Invalid thread count '{}', falling back to 1.", worker_Threads);
+        println!(
+            "[Threads] Invalid thread count '{}', falling back to 1.",
+            worker_Threads
+        );
     } else {
         println!("[Threads] Manual thread count: {}", resolved_Threads);
     }
@@ -219,12 +229,24 @@ fn main() {
     if b_Enable_Cache {
         println!();
         println!("Cache summary:");
-        println!("  Brotli hits: {}", cache_Summary_Instance.brotli_Hits);
-        println!("  Brotli misses: {}", cache_Summary_Instance.brotli_Misses);
-        println!("  Gzip hits: {}", cache_Summary_Instance.gzip_Hits);
-        println!("  Gzip misses: {}", cache_Summary_Instance.gzip_Misses);
-        println!("  Zstd hits: {}", cache_Summary_Instance.zstd_Hits);
-        println!("  Zstd misses: {}", cache_Summary_Instance.zstd_Misses);
+        println!(
+            "  Brotli: {} restored, {} compressed now",
+            cache_Summary_Instance.brotli_Hits, cache_Summary_Instance.brotli_Misses
+        );
+        println!(
+            "  Gzip:   {} restored, {} compressed now",
+            cache_Summary_Instance.gzip_Hits, cache_Summary_Instance.gzip_Misses
+        );
+        println!(
+            "  Zstd:   {} restored, {} compressed now",
+            cache_Summary_Instance.zstd_Hits, cache_Summary_Instance.zstd_Misses
+        );
+        println!(
+            "  Total:  {} restored, {} compressed now",
+            cache_Summary_Instance.total_Hits(),
+            cache_Summary_Instance.total_Misses()
+        );
+        println!("Result: {}", cache_Summary_Instance.result_Label());
 
         let cache_Paths = cache_Paths_Instance.as_ref().unwrap();
         if let Err(error) = cache_Index_Instance.store_Atomic(&cache_Paths.index_Path) {
