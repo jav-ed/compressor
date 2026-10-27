@@ -28,6 +28,12 @@ Notes:
 - `dist/` is expected to be ephemeral (wiped every build).
 - `Cache/Super_Compressor/` is expected to be persistent and gitignored.
 
+## Native and data packs
+
+Added 2026-10-27: the same executable accepts explicit additional input extensions and an optional machine-readable artifact inventory. The website defaults remain unchanged. Use the [CLI reference](cli_Reference.md#machine-readable-inventory) for the native-stage invocation, binary/text mode decision and report contract. The caller still owns stripping, compatibility, independent decompression/identity checks, signing and deployment. This tool does not install Android modules or alter Caddy.
+
+Validated 2026-10-27: the isolated release candidate and existing discovery, Brotli-golden and cache checks passed. The consuming producer harness also verified native/data round trips, independently recomputed report digests, exact cache restoration and unchanged text/WebAssembly sidecar bytes against the prior executable. Detailed workload measurements belong to that consumer, not the generic CLI contract.
+
 ---
 
 ## Recommended layout inside a project repo

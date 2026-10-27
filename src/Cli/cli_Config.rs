@@ -25,6 +25,14 @@ struct cli_Args {
     #[arg(long = "dir")]
     target_Dir: String,
 
+    /// Add an uncompressed input extension to the web defaults (repeat or comma-separate)
+    #[arg(long = "include-extension", value_name = "EXT", action = ArgAction::Append, value_delimiter = ',')]
+    additional_Extensions: Vec<String>,
+
+    /// Write a new JSON artifact inventory with input/output sizes and SHA-256
+    #[arg(long = "report", value_name = "PATH")]
+    report_Path: Option<PathBuf>,
+
     /// Positive flag to enable Brotli compression
     #[arg(long = "brotli", action = ArgAction::SetTrue)]
     b_Enable_Brotli_Flag: bool,
@@ -92,6 +100,8 @@ struct cli_Args {
 
 pub struct resolved_Cli_Config {
     pub target_Dir: String,
+    pub additional_Extensions: Vec<String>,
+    pub report_Path: Option<PathBuf>,
     pub b_Enable_Brotli: bool,
     pub b_Enable_Gzip: bool,
     pub b_Enable_Zstd: bool,
@@ -108,6 +118,8 @@ pub struct resolved_Cli_Config {
 pub fn parse_And_Resolve() -> resolved_Cli_Config {
     let cli_Args {
         target_Dir,
+        additional_Extensions,
+        report_Path,
         b_Enable_Brotli_Flag,
         b_Disable_Brotli_Flag,
         b_Enable_Gzip_Flag,
@@ -179,6 +191,8 @@ pub fn parse_And_Resolve() -> resolved_Cli_Config {
 
     resolved_Cli_Config {
         target_Dir,
+        additional_Extensions,
+        report_Path,
         b_Enable_Brotli,
         b_Enable_Gzip,
         b_Enable_Zstd,

@@ -36,13 +36,29 @@ CI-friendly (disable ANSI colors):
 
 The compressor targets text-like assets and WebAssembly binaries that benefit from reusable HTTP sidecars.
 
-Current hardcoded extensions (case-insensitive):
+Default extensions (case-insensitive, unchanged):
 - `html`, `css`, `js`, `mjs`, `cjs`, `json`, `svg`, `xml`, `txt`, `wasm`
 
 Notes:
-- This list is currently code-defined (not configurable via CLI).
+- `--include-extension so --include-extension jsonl` adds explicit uncompressed input extensions. Comma-separated values also work. Values are bare ASCII extensions, without a leading dot or path. Defaults remain included.
+- Invalid and already-compressed extensions fail before encoding. Discovery errors are fatal rather than silently skipping unreadable entries. Symlinks and hidden files are not selected.
 - Sidecar files themselves (`.br/.gz/.zst`) are never inputs.
-- Brotli uses text mode for text-like assets and generic mode for `.wasm`.
+- Brotli uses text mode for the default text assets and opt-in JSONL. WebAssembly and other opt-in binary extensions use generic mode; cache hashing uses the same decision.
+
+## Machine-readable inventory
+
+`--report PATH` creates a new JSON report after successful encoding, with schema 1, selected levels, exact input/output relative paths, byte lengths and SHA-256. The destination must not already exist; its parent directory must exist. Reports contain no file content.
+
+Inputs are fingerprinted before encoding and rechecked afterwards. Every enabled codec must have its regular sidecar file. Changed inputs, absent outputs, report write/sync failures and existing report paths are hard errors. The report is produced for cache hits too. It establishes byte identities, not a decompression test, module signature, update-security policy or publication approval; the calling pipeline owns those checks.
+
+Example for a reviewed native/data staging folder, Brotli only:
+
+```sh
+compressor --dir native-stage --include-extension so,jsonl \
+  --no-gzip --no-zstd --threads 2 --no-color --report native-report.json
+```
+
+Use fresh build output. Do not rename a library to `.wasm` to trigger discovery, compress existing sidecars again, or edit cache hardlinks in place.
 
 ---
 
