@@ -29,15 +29,9 @@ impl Default for brotli_Config {
     }
 }
 
-// WASM is binary. Use the same mode decision for encoding and cache hashing.
+// Use the same text/binary decision for encoding and cache hashing, including opt-in native files.
 pub fn uses_Text_Mode(input_Path: &Path, config: &brotli_Config) -> bool {
-    let is_Wasm = input_Path
-        .extension()
-        .and_then(|extension| extension.to_str())
-        .map(|extension| extension.eq_ignore_ascii_case("wasm"))
-        .unwrap_or(false);
-
-    config.b_Enable_Text_Mode && !is_Wasm
+    config.b_Enable_Text_Mode && crate::file_Discovery::is_Text_File(input_Path)
 }
 
 // Defensive guard to avoid double-compressing .br files and already-compressed binaries.

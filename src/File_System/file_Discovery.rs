@@ -3,6 +3,7 @@
 #![allow(non_upper_case_globals)]
 
 use std::ffi::OsStr;
+use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
 use walkdir::WalkDir;
@@ -12,15 +13,26 @@ const compressible_Extensions: [&str; 10] = [
     "html", "css", "js", "mjs", "cjs", "json", "svg", "xml", "txt", "wasm",
 ];
 
-pub fn discover_Compressible_Files(target_Dir: &Path) -> Vec<PathBuf> {
-    let mut discovered_Files: Vec<PathBuf> = WalkDir::new(target_Dir)
-        .into_iter()
-        .filter_map(|entry_Result| entry_Result.ok())
-        .filter(|entry| entry.file_type().is_file())
-        .filter(|entry| !is_Hidden_File(entry.file_name()))
-        .filter(|entry| is_Compressible_Extension(entry.path().extension()))
-        .map(|entry| entry.into_path())
-        .collect();
+pub fn discover_Compressible_Files(target_Dir: &Path, additional: &[String]) -> Result<Vec<PathBuf>, String> {
+    let mut extensions = BTreeSet::new();
+    for extension in additional {
+        if extension.is_empty() || !extension.bytes().all(|value| value.is_ascii_alphanumeric() || value == b'_' || value == b'-') {
+            return Err(format!("Invalid --include-extension '{extension}': use a bare ASCII extension without a dot or path"));
+        }
+        let extension = extension.to_ascii_lowercase();
+        if ["br", "gz", "gzip", "zst", "xz", "bz2", "zip", "7z", "jpg", "jpeg", "png", "webp", "avif", "gif", "mp4", "mp3", "pdf", "woff", "woff2"].contains(&extension.as_str()) {
+            return Err(format!("--include-extension '{extension}' selects an already-compressed format; refusing recursive compression"));
+        }
+        extensions.insert(extension);
+    }
+    let mut discovered_Files = Vec::new();
+    for result in WalkDir::new(target_Dir) {
+        let entry = result.map_err(|error| format!("Input discovery failed below {}: {error}", target_Dir.display()))?;
+        if !entry.file_type().is_file() || is_Hidden_File(entry.file_name()) { continue; }
+        let extension = entry.path().extension();
+        let included = extension.and_then(OsStr::to_str).is_some_and(|value| extensions.contains(&value.to_ascii_lowercase()));
+        if is_Compressible_Extension(extension) || included { discovered_Files.push(entry.into_path()); }
+    }
 
     discovered_Files.sort();
 
@@ -37,7 +49,14 @@ pub fn discover_Compressible_Files(target_Dir: &Path) -> Vec<PathBuf> {
     }
     println!("----------------------------------------");
 
-    discovered_Files
+    Ok(discovered_Files)
+}
+
+// Extra binary inputs must not inherit the website text mode; JSONL remains explicitly text.
+pub fn is_Text_File(path: &Path) -> bool {
+    path.extension().and_then(OsStr::to_str).is_some_and(|extension| {
+        extension.eq_ignore_ascii_case("jsonl") || (is_Compressible_Extension(path.extension()) && !extension.eq_ignore_ascii_case("wasm"))
+    })
 }
 
 fn is_Compressible_Extension(ext: Option<&OsStr>) -> bool {

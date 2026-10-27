@@ -49,6 +49,8 @@ mod level_Config;
 mod log_Styles;
 #[path = "Observability/metrics.rs"]
 mod metrics;
+#[path = "Observability/artifact_Report.rs"]
+mod artifact_Report;
 #[path = "Cli/thread_Config.rs"]
 pub mod thread_Config;
 #[path = "Codecs/zstd_Compressor.rs"]
@@ -62,6 +64,8 @@ fn main() {
 
     let cli_Config::resolved_Cli_Config {
         target_Dir,
+        additional_Extensions,
+        report_Path,
         b_Enable_Brotli,
         b_Enable_Gzip,
         b_Enable_Zstd,
@@ -98,13 +102,18 @@ fn main() {
     let metrics_Instance = metrics::compression_Metrics::new();
 
     let dir_Path = Path::new(&target_Dir);
-    if !dir_Path.exists() {
-        eprintln!("ERROR: Target directory does not exist.");
+    if !dir_Path.is_dir() {
+        eprintln!("ERROR: Target directory does not exist or is not a directory.");
         std::process::exit(1);
     }
 
     // Collect all candidate files once; reuse for each codec phase.
-    let discovered_Files = file_Discovery::discover_Compressible_Files(dir_Path);
+    let discovered_Files = file_Discovery::discover_Compressible_Files(dir_Path, &additional_Extensions).unwrap_or_else(|error| {
+        eprintln!("ERROR: {error}"); std::process::exit(1);
+    });
+    let report = report_Path.map(|path| artifact_Report::artifact_Report::capture(dir_Path, &discovered_Files, path).unwrap_or_else(|error| {
+        eprintln!("ERROR: {error}"); std::process::exit(1);
+    }));
     println!(
         "Total compressible files discovered: {}",
         discovered_Files.len()
@@ -216,6 +225,18 @@ fn main() {
         );
     } else {
         println!("[Zstd] Disabled via CLI flag, skipping Zstd compression.");
+    }
+
+    if let Some(report) = report {
+        let mut codecs = Vec::new();
+        if b_Enable_Brotli { codecs.push(("brotli", "br")); }
+        if b_Enable_Gzip { codecs.push(("gzip", "gz")); }
+        if b_Enable_Zstd { codecs.push(("zstd", "zst")); }
+        let settings = serde_json::json!({"brotli_level": normalized_Brotli_Level, "brotli_lgwin": 22,
+            "gzip_level": normalized_Gzip_Level, "zstd_level": normalized_Zstd_Level});
+        report.finish(dir_Path, &codecs, settings).unwrap_or_else(|error| {
+            eprintln!("ERROR: {error}"); std::process::exit(1);
+        });
     }
 
     // Mark end of run and emit a concise summary.
