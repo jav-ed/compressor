@@ -126,6 +126,18 @@ IndexNow_Bootstrap:
 
 A stale lock or malformed report requires explicit diagnosis. Do not delete either automatically because it may represent interrupted external state.
 
+**A failed incremental run is not retried by the next deploy.** The next run compares its release with the one active before it, which is the release whose notification failed, so pages that changed in the failed release and not again are never announced (found 2026-12-07; the [adapter contract](Detail/indexNow_Architecture.md#known-gaps) has the cause). Before the next push, submit the failed pair by hand on the deployment host. Both releases are still there, because the failure skipped retention; the failed run's log names them (`previous` is the target `dist` pointed to before that deploy, `current` the release it activated):
+
+```bash
+ssh <deploy-host> '<CI_INDEXNOW_REMOTE_BIN> submit-releases \
+  --site-url <CI_INDEXNOW_SITE_URL> --sitemap <CI_INDEXNOW_SITEMAP_PATH> \
+  --previous-root <lane>/<previous-release> --current-root <lane>/<current-release> \
+  --key-file <lane>/<current-release>/<CI_INDEXNOW_KEY_FILE_NAME> \
+  --report <lane>/<CI_INDEXNOW_REPORT_DIR_NAME>/<current-release-name>.json'
+```
+
+Add `--extensionless-page-urls` when the site sets `CI_INDEXNOW_EXTENSIONLESS_URLS="true"` (Fumadocs). The binary fetches the public key URL and compares it with the key file, so this works as long as the site still serves the same key. After a later green deploy it still works while both releases are among the retained ones (`CI_DEPLOY_KEEP_RELEASES`); once retention has removed one of them, the missed pages are announced only when they change again. A failed bootstrap needs none of this: `IndexNow_Bootstrap` covers it, and the next deploy bootstraps anyway while `bootstrap.json` is missing.
+
 ## Verification
 
 Before activation, prove:
