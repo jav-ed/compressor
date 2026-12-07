@@ -21,74 +21,74 @@ use crate::thread_Config::{parse_Thread_Mode, thread_Mode};
 #[command(
     name = "compressor",
     version,
-    about = "High performance static asset compressor"
+    about = "Write .br, .gz and .zst sidecars next to the web text files of a static build"
 )]
 struct cli_Args {
-    /// Directory to compress (e.g. dist folder)
+    /// The build folder to compress, such as dist
     #[arg(long = "dir")]
     target_Dir: String,
 
-    /// Add an uncompressed input extension to the web defaults (repeat or comma-separate)
+    /// Also compress files with this extension (repeat the flag or separate with commas)
     #[arg(long = "include-extension", value_name = "EXT", action = ArgAction::Append, value_delimiter = ',')]
     additional_Extensions: Vec<String>,
 
-    /// Write a new JSON artifact inventory with input/output sizes and SHA-256
+    /// Write a JSON list of every input and sidecar with size and SHA-256 to a new file
     #[arg(long = "report", value_name = "PATH")]
     report_Path: Option<PathBuf>,
 
-    /// Positive flag to enable Brotli compression
+    /// Write .br sidecars (on unless --no-brotli)
     #[arg(long = "brotli", action = ArgAction::SetTrue)]
     b_Enable_Brotli_Flag: bool,
 
-    /// Negative flag to disable Brotli compression
+    /// Write no .br sidecars
     #[arg(long = "no-brotli", action = ArgAction::SetTrue)]
     b_Disable_Brotli_Flag: bool,
 
-    /// Positive flag to enable gzip compression
+    /// Write .gz sidecars (on unless --no-gzip)
     #[arg(long = "gzip", action = ArgAction::SetTrue)]
     b_Enable_Gzip_Flag: bool,
 
-    /// Negative flag to disable gzip compression
+    /// Write no .gz sidecars
     #[arg(long = "no-gzip", action = ArgAction::SetTrue)]
     b_Disable_Gzip_Flag: bool,
 
-    /// Positive flag to enable zstd compression
+    /// Write .zst sidecars (on unless --no-zstd)
     #[arg(long = "zstd", action = ArgAction::SetTrue)]
     b_Enable_Zstd_Flag: bool,
 
-    /// Negative flag to disable zstd compression
+    /// Write no .zst sidecars
     #[arg(long = "no-zstd", action = ArgAction::SetTrue)]
     b_Disable_Zstd_Flag: bool,
 
-    /// Number of worker threads to use or `auto` to detect physical cores (capped by file count)
+    /// Compression workers per codec; auto uses the physical cores but one, at most one per file
     #[arg(long = "threads", value_name = "N|auto", default_value = "auto", allow_hyphen_values = true, value_parser = parse_Thread_Mode)]
     worker_Threads: thread_Mode,
 
-    /// Disable ANSI colors in output (useful for CI)
+    /// Plain output without colours, for CI logs
     #[arg(long = "no-color", default_value_t = false)]
     disable_Color: bool,
 
-    /// Brotli compression level (0-11), default 11
+    /// Brotli level, 0 to 11
     #[arg(long = "brotli-level", default_value_t = 11, allow_negative_numbers = true, value_parser = parse_Brotli_Level)]
     brotli_Level: u32,
 
-    /// Gzip (libdeflate) compression level (1-12), default 12
+    /// gzip level (libdeflate), 1 to 12
     #[arg(long = "gzip-level", default_value_t = 12, allow_negative_numbers = true, value_parser = parse_Gzip_Level)]
     gzip_Level: u32,
 
-    /// Zstd compression level (1-22), default 19
+    /// Zstandard level, 1 to 22
     #[arg(long = "zstd-level", default_value_t = 19, allow_negative_numbers = true, value_parser = parse_Zstd_Level)]
     zstd_Level: i32,
 
-    /// Positive flag to enable cache (default ON)
+    /// Use the cache (on unless --no-cache)
     #[arg(long = "cache", action = ArgAction::SetTrue)]
     b_Enable_Cache_Flag: bool,
 
-    /// Negative flag to disable cache completely
+    /// No cache: no lookups and no writes
     #[arg(long = "no-cache", action = ArgAction::SetTrue)]
     b_Disable_Cache_Flag: bool,
 
-    /// Explicit persistent cache directory for nested build outputs
+    /// Cache folder, for a nested build output such as dist/client
     #[arg(long = "cache-dir", value_name = "PATH")]
     cache_Dir: Option<PathBuf>,
 
@@ -96,7 +96,7 @@ struct cli_Args {
     #[arg(long = "force-recompress", default_value_t = false)]
     b_Force_Recompress: bool,
 
-    /// Allow falling back to file copy when hardlink fails (never default)
+    /// Copy instead of hardlinking when the cache is on another filesystem (off by default)
     #[arg(long = "allow-copy-fallback", default_value_t = false)]
     b_Allow_Copy_Fallback: bool,
 }
