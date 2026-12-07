@@ -19,9 +19,13 @@ The numbers the README quotes, with how they were made, so anyone can check or r
 
 | Codec | Output bytes | Ratio |
 | --- | --- | --- |
-| Brotli | 361,192 | 5.85 : 1 |
+| Brotli | 361,120 | 5.85 : 1 |
 | gzip | 424,098 | 4.98 : 1 |
 | Zstandard | 389,230 | 5.43 : 1 |
+
+## The Brotli encoder change
+
+The byte counts on this page are from commit `b47a7ba`, which encodes Brotli with Google's C 1.2.1 through `brotlic` (run on the same input at 19:05, five cold and five warm runs, cache hash and inode from the last warm run). Brotli wrote 361,120 bytes instead of 361,192, three of the four files below changed by a few bytes, and gzip and Zstandard are byte for byte the same. The times above and below were measured with the earlier encoder. Alternating both binaries ten times each on the same input under the same load (one-minute load 2.5 to 3.0) gave cold medians of 2.37 s for the old encoder and 2.33 s for the new one, and warm runs between 13 and 30 ms for both: the encoder change does not move the times, the load does.
 
 ## Single files of the cold run
 
@@ -29,9 +33,9 @@ Byte sizes of the original and its three sidecars, read with `stat -c%s` from th
 
 | File | Original | `.br` | `.gz` | `.zst` |
 | --- | --- | --- | --- | --- |
-| `index.html` | 80,220 | 8,413 | 10,062 | 9,445 |
-| `de/index.html` | 80,284 | 8,576 | 10,147 | 9,551 |
-| `_astro/_index_.css` | 168,765 | 23,476 | 27,034 | 25,305 |
+| `index.html` | 80,220 | 8,430 | 10,062 | 9,445 |
+| `de/index.html` | 80,284 | 8,564 | 10,147 | 9,551 |
+| `_astro/_index_.css` | 168,765 | 23,429 | 27,034 | 25,305 |
 | `sitemap-0.xml` | 8,326 | 345 | 473 | 423 |
 
 The public docs site (`Compressor_Docs`) shows this table and the result above on its landing page; a new measurement updates both.
@@ -64,4 +68,4 @@ The busy warm runs had a median of 25 ms. A warm run reads and hashes the inputs
 
 ## One sidecar, two names
 
-After the warm run, `stat -c '%h %i %s'` on `dist/index.html.br` gives 2 links, inode 32251548, 8,413 bytes, and `find Cache -inum 32251548` finds `Cache/Super_Compressor/artifacts/brotli/d22342cb15e7e52e61bd6ca8f6954908871c0a31c07d060253475303f002508f.br`: the restored sidecar and the cached artifact are one file. The docs site draws this beside the timings.
+After the warm run, `stat -c '%h %i %s'` on `dist/index.html.br` gives 2 links, inode 7506879, 8,430 bytes, and `find Cache -inum 7506879` finds `Cache/Super_Compressor/artifacts/brotli/a821d4c15c7e8ece810e5521c9089ff3c5229670fdfb999096dfe2b4e5a68705.br`: the restored sidecar and the cached artifact are one file. The docs site draws this beside the timings.
