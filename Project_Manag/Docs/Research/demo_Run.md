@@ -61,3 +61,7 @@ Repeated the same day with the release binary of commit `e60d0d4` (identical out
 | 5 | 3.39 | 3.63 s | 27 ms | 2,660 ms |
 
 A busy machine makes the cold run up to about twice as slow; the warm run, which only makes hardlinks, barely moves.
+
+## One sidecar, two names
+
+After the warm run, `stat -c '%h %i %s'` on `dist/index.html.br` gives 2 links, inode 32251548, 8,413 bytes, and `find Cache -inum 32251548` finds `Cache/Super_Compressor/artifacts/brotli/d22342cb15e7e52e61bd6ca8f6954908871c0a31c07d060253475303f002508f.br`: the restored sidecar and the cached artifact are one file. The docs site draws this beside the timings.
