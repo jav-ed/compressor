@@ -5,6 +5,8 @@ use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
 
+use crate::sidecar_Publication::publish_File;
+
 // Linux errno for cross-device link.
 //
 // We treat EXDEV as a fatal invariant violation by default because the compressed output and
@@ -169,15 +171,19 @@ pub fn restore_Sidecar_From_Cache(
             );
 
             // Copy fallback is a byte-for-byte copy (no recompression). It is opt-in only.
-            fs::copy(cache_Artifact_Path, dist_Output_Path).map_err(|copy_Error| {
-                format!(
+            match publish_Copy(cache_Artifact_Path, dist_Output_Path) {
+                Ok(()) => Ok(()),
+                Err(error) if error.kind() == io::ErrorKind::AlreadyExists => Err(format!(
+                    "Destination already exists (invariant violation): {}",
+                    dist_Output_Path.display()
+                )),
+                Err(copy_Error) => Err(format!(
                     "Copy fallback failed: cache={} dist={} error={}",
                     cache_Artifact_Path.display(),
                     dist_Output_Path.display(),
                     copy_Error
-                )
-            })?;
-            Ok(())
+                )),
+            }
         }
     }
 }
@@ -234,15 +240,26 @@ pub fn store_Artifact_From_Dist(
                 error
             );
 
-            fs::copy(dist_Output_Path, cache_Artifact_Path).map_err(|copy_Error| {
-                format!(
+            match publish_Copy(dist_Output_Path, cache_Artifact_Path) {
+                Ok(()) => Ok(()),
+                // Another store may already have published this content-addressed artifact.
+                Err(error) if error.kind() == io::ErrorKind::AlreadyExists => Ok(()),
+                Err(copy_Error) => Err(format!(
                     "Copy fallback failed: dist={} cache={} error={}",
                     dist_Output_Path.display(),
                     cache_Artifact_Path.display(),
                     copy_Error
-                )
-            })?;
-            Ok(())
+                )),
+            }
         }
     }
+}
+
+fn publish_Copy(source_Path: &Path, destination_Path: &Path) -> io::Result<()> {
+    let mut source = fs::File::open(source_Path)?;
+    let permissions = source.metadata()?.permissions();
+    publish_File(destination_Path, |destination| {
+        io::copy(&mut source, destination)?;
+        destination.set_permissions(permissions)
+    })
 }

@@ -19,6 +19,12 @@ jobs:
       - name: Install the pinned Rust toolchain
         run: rustup toolchain install
 
+      - name: Clippy
+        run: cargo clippy --locked --all-targets -- -D warnings
+
+      - name: Tests
+        run: cargo test --locked
+
       - name: Validate tag, build, and package
         run: Code/package_Release.sh "$GITHUB_REF_NAME"
 

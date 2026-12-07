@@ -6,7 +6,7 @@ Build tools delete `dist/` on every run, and Brotli at level 11 is the slowest s
 
 - Default: derived from `--dir`, not from the working directory: `<parent of --dir>/Cache/Super_Compressor/`. For `--dir dist` that is `Cache/Super_Compressor/` beside `dist/`.
 - `--cache-dir <PATH>` replaces it, for nested outputs such as `dist/client`. A cache inside the compressed folder is refused: the next build would delete it, and it could be shipped.
-- The cache and `--dir` must be on one filesystem, because hits and stores are hardlinks.
+- The cache and `--dir` must be on one filesystem for hardlinks. `--allow-copy-fallback` opts into copying when a hardlink fails.
 
 ```
 Cache/Super_Compressor/
@@ -25,8 +25,9 @@ Cache/Super_Compressor/
 
 1. Hash every input.
 2. **Hit:** the index has this relative path with this hash, and the artifact file exists. The artifact is hardlinked to `file.ext.br` in `--dir`.
-3. **Miss:** compress, write the sidecar into `--dir`, then hardlink it into `artifacts/` and record the hash in the index.
-4. A destination that already exists is an error on both paths: nothing is overwritten.
+3. **Miss:** compress into a temporary file in `--dir`, finish and sync it, then publish the sidecar with a no-replace rename. Hardlink the completed sidecar into `artifacts/` and record its hash in the index.
+4. **Copy fallback:** copy into a temporary file in the destination directory, sync it and publish it with the same no-replace rename.
+5. An existing output sidecar is an error on every path. A cache store keeps an existing artifact at the same content-addressed key.
 
 `--force-recompress` treats every file as a miss. `--no-cache` skips the cache entirely. A codec that is switched off leaves its part of the cache untouched.
 

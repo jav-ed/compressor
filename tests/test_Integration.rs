@@ -1,6 +1,7 @@
 #![allow(non_snake_case)]
 
 use assert_cmd::cargo::cargo_bin_cmd;
+use predicates::str::contains;
 use tempfile::TempDir;
 use walkdir::WalkDir;
 use std::path::Path;
@@ -24,6 +25,27 @@ fn cli_errors_on_missing_dir_flag() {
 #[test]
 fn cli_errors_on_nonexistent_dir() {
     run_bin(Path::new("."), &["--dir", "not_real_dir", "--brotli", "--no-color"]).failure();
+}
+
+// 9/10. A completed report must not exist if the cache index fails after compression.
+#[test]
+fn index_Failure_Leaves_No_Completed_Report() {
+    let temp_Dir = TempDir::new().unwrap();
+    let root = temp_Dir.path();
+    let dist = root.join("dist");
+    std::fs::create_dir(&dist).unwrap();
+    std::fs::write(dist.join("file.txt"), "hello").unwrap();
+    std::fs::create_dir_all(root.join("cache/index.json")).unwrap();
+
+    run_bin(root, &[
+        "--dir", "dist", "--cache-dir", "cache", "--report", "report.json",
+        "--no-brotli", "--no-zstd", "--threads", "1", "--no-color",
+    ])
+    .code(1)
+    .stderr(contains("Cache index write failed"));
+
+    assert!(dist.join("file.txt.gz").is_file());
+    assert!(!root.join("report.json").try_exists().unwrap());
 }
 
 #[test]

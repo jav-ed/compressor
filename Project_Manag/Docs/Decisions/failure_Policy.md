@@ -4,9 +4,9 @@
 
 ## Fatal, and why
 
-- **A sidecar already exists.** Either the build already compressed, or the step ran twice. Overwriting would hide the real problem and could mix outputs of two runs.
-- **A hardlink fails** (EXDEV or any other error). It means the cache and the output are not where the setup says. Copying instead would work silently, slowly, and with twice the disk use, so the copy is an explicit opt-in (`--allow-copy-fallback`), never a default.
-- **A compression fails,** or with `--report` an input changed while it was read. A release with missing or stale sidecars must not deploy.
+- **A sidecar already exists.** A cache hit's hardlink and a fresh sidecar's no-replace rename both preserve the existing file. This also covers a destination created by a second run during compression.
+- **A hardlink fails** (EXDEV or any other error). Copying uses more disk and is an explicit opt-in (`--allow-copy-fallback`). A copy failure stops the run and reports the paths.
+- **An encoder, write, sync or publication fails.** The tool reports the destination and removes the unfinished temporary file. With `--report`, an input change detected while the run reads it is also fatal.
 - **The cache index cannot be written.** The next run would trust stale data.
 - **A level is out of range.** Running at a different level than asked would ship other bytes than the pipeline expects.
 - **A `--threads` value is invalid.** Running with another pool than asked would hide a broken configuration; the run stops with status 2 and names the value and what it accepts.
