@@ -23,6 +23,34 @@ fn cli_errors_on_missing_dir_flag() {
 }
 
 #[test]
+fn cli_Refuses_A_Run_With_Every_Codec_Off() {
+    let tmp = TempDir::new().unwrap();
+    std::fs::create_dir(tmp.path().join("dist")).unwrap();
+    std::fs::write(tmp.path().join("dist/a.txt"), "hello").unwrap();
+    run_bin(
+        tmp.path(),
+        &[
+            "--dir",
+            "dist",
+            "--no-brotli",
+            "--no-gzip",
+            "--no-zstd",
+            "--no-color",
+        ],
+    )
+    .code(2)
+    .stderr(contains("turn every codec off"));
+    assert!(
+        !tmp.path().join("Cache").exists(),
+        "a refused run must not create the cache"
+    );
+    assert_eq!(
+        std::fs::read_dir(tmp.path().join("dist")).unwrap().count(),
+        1
+    );
+}
+
+#[test]
 fn cli_errors_on_nonexistent_dir() {
     let tmp = TempDir::new().unwrap();
     run_bin(

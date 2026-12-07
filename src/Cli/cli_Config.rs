@@ -150,6 +150,14 @@ pub fn parse_And_Resolve() -> resolved_Cli_Config {
     let b_Enable_Gzip = !b_Disable_Gzip_Flag;
     let b_Enable_Zstd = !b_Disable_Zstd_Flag;
 
+    // A run with every codec off would write nothing and still report success.
+    if !b_Enable_Brotli && !b_Enable_Gzip && !b_Enable_Zstd {
+        eprintln!(
+            "ERROR: --no-brotli, --no-gzip and --no-zstd turn every codec off, so the run would write nothing. Leave at least one codec on."
+        );
+        std::process::exit(2);
+    }
+
     // Cache enablement rule:
     // - default ON
     // - `--no-cache` forces OFF

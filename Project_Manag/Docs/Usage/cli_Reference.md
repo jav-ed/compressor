@@ -18,7 +18,7 @@ cargo build --release
 ## Codecs
 
 - `--brotli` / `--no-brotli`, `--gzip` / `--no-gzip`, `--zstd` / `--no-zstd`.
-- Every codec is on by default. The negative flag wins: `--no-gzip` turns gzip off even when `--gzip` is also given.
+- Every codec is on by default. The negative flag wins: `--no-gzip` turns gzip off even when `--gzip` is also given. Turning all three off stops the run with exit status 2, because it would write nothing.
 
 ## Levels
 
@@ -63,6 +63,7 @@ The run stops with a non-zero exit when:
 - `--dir` is missing. If the supplied path is missing or is not a directory, the error names that path.
 - A level is out of range, a `--threads` value is not `auto` or a whole number from 1 up, or an `--include-extension` value is invalid.
 - `--cache-dir` is combined with `--no-cache` (exit status 2).
+- Every codec is turned off (exit status 2).
 - A sidecar it would write already exists.
 - A hardlink restore or store fails (unless `--allow-copy-fallback`).
 - The cache folder cannot be resolved, or `index.json` cannot be written.
