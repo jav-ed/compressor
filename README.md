@@ -15,14 +15,14 @@ A static site is built once and read many times, so every byte saved at build ti
 
 But build tools delete `dist/` on every run, and Brotli at level 11 is slow. Compressing the whole site again for every one-line change wastes most of the pipeline's time. So the tool keeps every file it has compressed, keyed on the bytes and the settings that produced it, and restores it in microseconds when the same file comes back.
 
-On a 54-file multilingual Astro build (2.1 MB of text) on my machine:
+On a 54-file multilingual Astro build (2.1 MB of text), median of five runs on a 2022 laptop (Intel Core i5-1235U, 15 W) that was in use:
 
 | | Cold run | Warm run |
 | --- | --- | --- |
-| Time | 1.6 s | 0.012 s |
+| Time | 1.65 s | 0.013 s |
 | Sidecars | 162 compressed | 162 restored from the cache |
 
-Brotli made the text 5.85 times smaller, Zstandard 5.43 and gzip 4.98. How this was measured: [demo run](Project_Manag/Docs/Research/demo_Run.md).
+These are everyday numbers, not a best case: a newer machine or a quiet server should inshallah be faster. Brotli made the text 5.85 times smaller, Zstandard 5.43 and gzip 4.98, whatever the machine. How this was measured: [demo run](Project_Manag/Docs/Research/demo_Run.md).
 
 ---
 
