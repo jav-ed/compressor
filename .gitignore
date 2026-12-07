@@ -60,3 +60,6 @@ Thumbs.db
 
 # Encrypted infrastructure credentials that come with the vault ci-cd skill: private, never published.
 /.agents/skills/ci-cd/Platform/Secrets/fnox.toml
+
+# Per-user agent settings: never published, even on a machine without a global ignore rule.
+.claude/settings.local.json
