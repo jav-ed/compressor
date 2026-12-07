@@ -8,8 +8,9 @@ The source of `compressor` is about 2,600 lines of Rust in five folders, each wi
 2. **Discover** (`File_System/`): walk `--dir`, keep the ten web extensions plus any `--include-extension`, sorted.
 3. **Fingerprint for the report** (`Observability/artifact_Report.rs`), only with `--report`.
 4. **One phase per codec**, Brotli, then gzip, then Zstandard. With the cache on, each phase (`Cache/cache_Phase_*.rs`) splits the files into hits and misses, restores the hits as hardlinks, compresses the misses in a Rayon pool (`Codecs/`) and stores them in the cache. With the cache off, the codec module compresses everything.
-5. **Write the cache index** atomically (`Cache/cache_Index.rs`).
-6. **Print the summary** (`Observability/metrics.rs`, `Cache/cache_Summary.rs`) and **finish the report**.
+5. **Prepare the report** in memory if requested, then **print the summary** (`Observability/metrics.rs`, `Cache/cache_Summary.rs`).
+6. **Write the cache index** atomically (`Cache/cache_Index.rs`) when caching is enabled.
+7. **Publish the report** if requested, after the cache index is saved.
 
 ## Folders
 
@@ -19,6 +20,7 @@ The source of `compressor` is about 2,600 lines of Rust in five folders, each wi
 | | `level_Config.rs` | Level ranges: an out-of-range value is a parse error. |
 | | `thread_Config.rs` | `--threads auto` and the worker count. |
 | `File_System/` | `file_Discovery.rs` | Which files are inputs, extension validation, text or binary for Brotli. |
+| | `sidecar_Publication.rs` | Temporary-file writes, sync, and atomic publication for sidecars, cache artifacts and reports. |
 | `Codecs/` | `brotli_Compressor.rs`, `gzip_Compressor.rs`, `zstd_Compressor.rs` | One codec each: the FFI call, writing the sidecar, refusing an existing one. |
 | `Cache/` | `cache_Manager.rs` | Cache paths, hardlink restore and store, the EXDEV rule. |
 | | `cache_Hash.rs` | The BLAKE3 key of content plus settings. |
@@ -30,11 +32,11 @@ The source of `compressor` is about 2,600 lines of Rust in five folders, each wi
 | | `metrics.rs` | Sizes, ratios and times per codec. |
 | | `artifact_Report.rs` | The JSON report of `--report`. |
 
-`lib.rs` exposes the modules the integration tests import.
+`lib.rs` exposes `thread_Config` for the integration tests.
 
 ## Module wiring
 
-Source folders start with a capital letter (the house naming rule), but Rust looks for lowercase module folders. So `main.rs` and `lib.rs` name every file with `#[path = "Folder/file.rs"] mod file;`, and module names stay flat (`crate::cache_Manager`). A new file needs a line in both. Why: [Source folder structure](../Decisions/src_Folder_Structure.md).
+Source folders start with a capital letter (the house naming rule). `main.rs` wires the CLI modules with `#[path = "Folder/file.rs"] mod file;`, so module names stay flat (`crate::cache_Manager`). A module also needs a declaration in `lib.rs` when an integration test imports it through the library. [Source folder structure](../Decisions/src_Folder_Structure.md)
 
 ## Tests
 

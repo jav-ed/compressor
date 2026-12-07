@@ -5,9 +5,9 @@
 ## Why
 
 - **Ratio and speed.** The reference libraries give the best ratios at a given speed. libdeflate produces smaller gzip files than zlib at the top levels and is much faster. A JavaScript or WebAssembly compressor in the build would be slower and gain nothing.
-- **Strong defaults** (Brotli 11, gzip 12, Zstandard 19). The work is done once per file and per change, the cache makes repeats free, and every visitor downloads the result. Spending build time for smaller files pays off.
+- **Strong defaults** (Brotli 11, gzip 12, Zstandard 19). Cache hits reuse the compressed bytes. The 54-file demo restored 162 sidecars in a median of 13 ms. [Demo run](../Research/demo_Run.md)
 - **Three codecs.** Brotli is the best for browsers, Zstandard is supported by newer browsers and proxies, gzip is the fallback every client understands. The server picks per request.
-- **One Rayon pool per codec,** sized by `--threads`, so a run never takes more cores than it was given on a shared build server.
+- **Separate pools for compression and cache restores.** A codec creates each pool as needed. Its compression pool uses the size set by `--threads`. Its restore pool uses at most four workers and stays within the requested size.
 
 ## Pinned codec versions
 

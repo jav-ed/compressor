@@ -15,17 +15,19 @@ compressor --dir native-stage --include-extension so,jsonl \
 
 ## The report
 
-`--report PATH` writes a new file after a successful run. The path must not exist and its folder must. It holds:
+`--report PATH` publishes a new file as the last step of a successful run. Before compression, the tool checks that the destination is absent and its parent directory exists. The report holds:
 
 - `schema` (1) and `complete: true`;
-- `settings`: the levels used;
+- `settings`: the configured levels for all codecs and the Brotli window size;
 - `files`: for every input its relative path, size and SHA-256, and for every enabled codec the sidecar's relative path, codec, size and SHA-256.
 
-No file content is in it. Inputs are hashed before compression and again after it; a changed input, a missing sidecar, a report that cannot be written or synced, and an existing report path all end the run with an error. A cache hit is reported like a fresh result.
+Inputs are hashed before and after compression. The inventory includes cache hits and fresh sidecars. When caching is enabled, the cache index is saved before the report is written. The tool writes and syncs the JSON in a temporary file beside the destination, then publishes it without replacing an existing entry.
+
+A changed input, missing sidecar, cache index failure or report publication failure stops the run without publishing a report. Completed sidecars from the run can remain in the staging folder.
 
 ## What the report does not prove
 
-It proves which bytes were written, nothing more. It is not a decompression test, a signature, an update-security policy or an approval to publish. The calling pipeline owns stripping and compatibility of the libraries, an independent decompression and identity check, signing and the deployment. The tool installs nothing on a device and changes no server configuration.
+The report records the bytes on disk at the end of the run. The calling pipeline establishes how the files were produced and owns library stripping and compatibility, independent decompression and identity checks, signing and deployment.
 
 ## History
 

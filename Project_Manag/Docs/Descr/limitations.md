@@ -1,6 +1,6 @@
 # Descr: Limitations
 
-The constraints a caller must accept. Most are deliberate: the tool fails loudly instead of guessing, so a pipeline never ships a half-compressed or stale build. The reasons are in [Failure policy](../Decisions/failure_Policy.md).
+The constraints a caller must accept. A failed compression step reports an error and exits non-zero. The pipeline can use that status to stop before deploying. [Failure policy](../Decisions/failure_Policy.md)
 
 ## Platform
 
@@ -20,4 +20,4 @@ The constraints a caller must accept. Most are deliberate: the tool fails loudly
 
 ## Performance
 
-- On a cache miss the file is read twice: once to hash it and once to compress it. This keeps the code simple and has not shown up in profiles.
+- Each enabled codec reads each input to compute a cache key, even with `--no-cache`. It reads the input again when compressing it. With `--report`, the tool also reads each input before and after compression and reads each finished sidecar to record its digest.

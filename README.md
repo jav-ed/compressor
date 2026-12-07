@@ -3,7 +3,7 @@
 
 # compressor
 
-A Linux command-line tool that precompresses a static build. Next to every text file of `dist/` it writes a Brotli `.br`, a gzip `.gz` and a Zstandard `.zst` file, at the strongest levels, so your server sends compressed files without compressing anything at request time. A cache keyed on content and settings brings unchanged files back as hardlinks, so a rebuilt site is compressed again in milliseconds.
+A Linux command-line tool that precompresses a static build. Next to every HTML, CSS, JavaScript, JSON, SVG, XML, text and WebAssembly file of `dist/` it writes a Brotli `.br`, a gzip `.gz` and a Zstandard `.zst` file (levels 11, 12 and 19 by default), so your server sends compressed files without compressing anything at request time. A cache keyed on content and settings brings unchanged files back as hardlinks.
 
 The documentation site is built from a separate repository and will inshallah follow soon. This repository stays the source of truth for what the tool does.
 
@@ -13,13 +13,13 @@ The documentation site is built from a separate repository and will inshallah fo
 
 A static site is built once and read many times, so every byte saved at build time is saved for every visitor. Servers that compress on the fly have to pick fast, weaker settings, because they compress while the visitor waits. A build step can afford Brotli at level 11.
 
-But build tools delete `dist/` on every run, and Brotli at level 11 is slow. Compressing the whole site again for every one-line change wastes most of the pipeline's time. So the tool keeps every file it has compressed, keyed on the bytes and the settings that produced it, and restores it in microseconds when the same file comes back.
+But build tools delete `dist/` on every run, and Brotli at level 11 is slow. Compressing the whole site again for every one-line change wastes most of the pipeline's time. So the tool keeps every file it has compressed, keyed on the bytes and the settings that produced it, and links it back when the same file returns.
 
 On a 54-file multilingual Astro build (2.1 MB of text), median of five runs on a 2022 laptop (Intel Core i5-1235U, 15 W) that was in use:
 
 | | Cold run | Warm run |
 | --- | --- | --- |
-| Time | 1.65 s | 0.013 s |
+| Time | 1.65 s | 13 ms |
 | Sidecars | 162 compressed | 162 restored from the cache |
 
 These are everyday numbers, not a best case: a newer machine or a quiet server should inshallah be faster. Brotli made the text 5.85 times smaller, Zstandard 5.43 and gzip 4.98, whatever the machine. How this was measured: [demo run](Project_Manag/Docs/Research/demo_Run.md).
@@ -40,7 +40,7 @@ compressor --help
 
 ```bash
 bun run build                      # any build that writes uncompressed files to dist/
-compressor --dir dist --no-color   # .br, .gz and .zst next to every text file
+compressor --dir dist --no-color   # .br, .gz and .zst next to every selected file
 ```
 
 Then deploy `dist/` as it is. With Caddy, the server picks the best file per request:
@@ -54,9 +54,9 @@ file_server {
 What a run does:
 
 - **Selects** `html`, `css`, `js`, `mjs`, `cjs`, `json`, `svg`, `xml`, `txt` and `wasm` files; `--include-extension` adds more. Raster images, fonts and hidden files are left alone.
-- **Never overwrites.** If a `.br` file is already there, the run stops: the build should hand over uncompressed files, and only one step should compress them.
-- **Keeps its cache** in `Cache/Super_Compressor/` beside `dist/`, on the same filesystem, because a cache hit is a hardlink. Deleting the cache is always safe; the next run is just slower.
-- **Fails loudly.** Every error names the file and the fix, and exits non-zero, so a broken step stops the deploy instead of shipping a half-compressed site.
+- **Never overwrites.** If a sidecar it would write is already there, the run stops: the build should hand over uncompressed files, and only one step should compress them.
+- **Keeps its cache** in `Cache/Super_Compressor/` beside `dist/`, on the same filesystem, because a cache hit is a hardlink. Deleting it between runs is always safe; the next run is just slower.
+- **Fails loudly.** Every error says what went wrong and the run exits non-zero, so a broken step stops the deploy instead of shipping a half-compressed site.
 
 The flags you will reach for:
 
@@ -65,9 +65,10 @@ The flags you will reach for:
 | `--dir PATH` | required | The folder to compress |
 | `--no-brotli`, `--no-gzip`, `--no-zstd` | all on | Turn one codec off |
 | `--brotli-level`, `--gzip-level`, `--zstd-level` | 11, 12, 19 | Compression levels |
-| `--threads N\|auto` | auto | Worker threads per codec |
+| `--threads N\|auto` | auto | Compression workers per codec. Cache restores use at most four. |
 | `--cache-dir PATH` | derived | Cache folder, for a nested output such as `dist/client` |
-| `--no-cache`, `--force-recompress` | | Skip the cache, or ignore its hits |
+| `--no-cache` | | Disable cache lookups and writes |
+| `--force-recompress` | | Compress everything again and replace the cached copies |
 | `--report PATH` | | Write a JSON list of every input and output with size and SHA-256 |
 | `--no-color` | | Plain output for CI logs |
 

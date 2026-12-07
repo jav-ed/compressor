@@ -9,8 +9,8 @@
 
 ## How, and what stayed stable
 
-Rust discovers module folders by lowercase name, so the capitalised folders cannot be plain modules. Instead `main.rs` and `lib.rs` wire every file explicitly with `#[path = "Folder/file.rs"] mod file;`. Module names did not change (`crate::cache_Manager` still works), so no import moved, and the tests passed unchanged.
+`main.rs` wires the CLI modules explicitly with `#[path = "Folder/file.rs"] mod file;`. Module names stayed flat (`crate::cache_Manager` still works), and the tests passed unchanged. `lib.rs` wires only `thread_Config`, which integration tests import through the library.
 
 ## Cost
 
-A new source file needs a `#[path]` line in `main.rs` and, if tests use it, in `lib.rs`. The [code map](../Architecture/code_Map.md) lists the folders.
+A new CLI module needs a `#[path]` line in `main.rs`. Add it to `lib.rs` as well if integration tests import it through the library. [Code map](../Architecture/code_Map.md)

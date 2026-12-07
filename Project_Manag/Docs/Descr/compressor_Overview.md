@@ -19,7 +19,7 @@ The original stays untouched. A server that supports precompressed files (Caddy'
 - By default the ten web extensions: `html`, `css`, `js`, `mjs`, `cjs`, `json`, `svg`, `xml`, `txt`, `wasm` (case-insensitive).
 - `--include-extension` adds more (for example `so,jsonl`). Extensions of formats that are already compressed (`br`, `gz`, `zst`, `png`, `woff2`, ...) are refused before anything is written.
 - Never: hidden files (name starting with a dot), symlinks, and the sidecars themselves.
-- Brotli runs in text mode for text files and in generic mode for `wasm` and other binary extensions.
+- Brotli uses text mode for the default extensions apart from `wasm`, and for opt-in `jsonl`. It uses generic mode for `wasm` and every other opt-in extension.
 
 ## Two kinds of input
 
@@ -28,7 +28,7 @@ The original stays untouched. A server that supports precompressed files (Caddy'
 
 ## The cache in one paragraph
 
-A build tool wipes `dist/` on every run, so every sidecar would be compressed again, and Brotli at level 11 is slow. The tool keeps a cache beside the build (`Cache/Super_Compressor/`), keyed on the file's content and the codec settings. An unchanged file gets its sidecar back as a hardlink in microseconds. The cache is only an optimization: deleting it costs one slow run, never a wrong result. How it works: [Cache design](../Architecture/cache_Design.md).
+The tool keeps a cache beside the build (`Cache/Super_Compressor/`), keyed on the file's content and the codec settings. An unchanged file gets its sidecar back as a hardlink. The 54-file demo restored 162 sidecars in a median of 13 ms. You can delete the cache between runs. The next run builds it again. [Demo run](../Research/demo_Run.md) · [Cache design](../Architecture/cache_Design.md)
 
 ## Who uses it
 

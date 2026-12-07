@@ -9,7 +9,7 @@ push -> build -> (social cards, search index) -> compress -> deploy -> activate 
 ```
 
 1. **Build** on the build server writes a fresh, uncompressed `dist/`. Nothing of the previous build survives.
-2. **Everything else that adds files** to the build runs before compression, so every file gets its sidecars.
+2. **Everything else that adds files** to the build runs before compression, so files with a default web extension or an extension added with `--include-extension` can get their sidecars. [File selection](../Descr/compressor_Overview.md#which-files-it-picks)
 3. **Compress:** the pipeline's compress step calls the release binary with `--dir` (and `--cache-dir` for `dist/client`) and `--no-color`. Unchanged files come back from the cache.
 4. **Deploy** copies the finished folder, originals and sidecars, to a new release folder on the host. Hardlinks become normal files there.
 5. **Activate** switches the `current` link to the new release, so a rollback is one more switch.

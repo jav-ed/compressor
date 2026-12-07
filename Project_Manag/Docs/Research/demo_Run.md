@@ -60,7 +60,7 @@ Repeated the same day with the release binary of commit `e60d0d4` (identical out
 | 4 | 3.39 | 2.94 s | 26 ms | 1,947 ms |
 | 5 | 3.39 | 3.63 s | 27 ms | 2,660 ms |
 
-A busy machine makes the cold run up to about twice as slow; the warm run, which only makes hardlinks, barely moves.
+The busy warm runs had a median of 25 ms. A warm run reads and hashes the inputs, creates the hardlinks and saves the cache index.
 
 ## One sidecar, two names
 
