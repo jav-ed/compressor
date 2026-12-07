@@ -101,6 +101,7 @@ The agent will inshallah read only what it needs and answer directly.
 ```bash
 cargo test                                   # golden outputs, cache, discovery, CLI
 cargo clippy --all-targets -- -D warnings
+cargo fmt --check                            # CI runs all three
 ```
 
 The code is grouped by job in `src/` (`Cli`, `File_System`, `Codecs`, `Cache`, `Observability`); the [code map](Project_Manag/Docs/Architecture/code_Map.md) says what each module owns.

@@ -7,14 +7,14 @@ use std::fs;
 use std::io::Write;
 use std::path::{Path, PathBuf};
 
+use crate::log_Styles;
+use crate::metrics::compression_Result;
+use crate::sidecar_Publication::{check_Sidecar_Destination, publish_File, sidecar_Output_Error};
 use libdeflate_sys::{
     libdeflate_alloc_compressor, libdeflate_free_compressor, libdeflate_gzip_compress,
     libdeflate_gzip_compress_bound,
 };
 use rayon::prelude::*;
-use crate::log_Styles;
-use crate::metrics::compression_Result;
-use crate::sidecar_Publication::{check_Sidecar_Destination, publish_File, sidecar_Output_Error};
 
 // Configuration for gzip compression using libdeflate. Defaults favor maximum compression.
 pub struct gzip_Config {
@@ -23,13 +23,18 @@ pub struct gzip_Config {
 
 impl Default for gzip_Config {
     fn default() -> Self {
-        Self { compression_Level: 12 }
+        Self {
+            compression_Level: 12,
+        }
     }
 }
 
 // Defensive guard to avoid double-compressing gzip files and already-compressed binaries.
 pub fn should_Compress_With_Gzip(input_Path: &Path) -> bool {
-    let extension_Str = input_Path.extension().and_then(|ext| ext.to_str()).unwrap_or("");
+    let extension_Str = input_Path
+        .extension()
+        .and_then(|ext| ext.to_str())
+        .unwrap_or("");
 
     if extension_Str.eq_ignore_ascii_case("gz") {
         return false;
@@ -42,7 +47,10 @@ pub fn should_Compress_With_Gzip(input_Path: &Path) -> bool {
 }
 
 // Compress a single file into a .gz sidecar using libdeflate's high-performance compressor.
-pub fn compress_File_With_Gzip(input_Path: &Path, config: &gzip_Config) -> Result<compression_Result, String> {
+pub fn compress_File_With_Gzip(
+    input_Path: &Path,
+    config: &gzip_Config,
+) -> Result<compression_Result, String> {
     let file_Name = input_Path
         .file_name()
         .and_then(|name| name.to_str())
@@ -53,8 +61,12 @@ pub fn compress_File_With_Gzip(input_Path: &Path, config: &gzip_Config) -> Resul
 
     check_Sidecar_Destination(&output_Path)?;
 
-    let input_Data = fs::read(input_Path)
-        .map_err(|error| format!("Failed to read input file {}: {error}", input_Path.display()))?;
+    let input_Data = fs::read(input_Path).map_err(|error| {
+        format!(
+            "Failed to read input file {}: {error}",
+            input_Path.display()
+        )
+    })?;
 
     let compression_Level_Int = config.compression_Level as i32;
     let compressor = unsafe { libdeflate_alloc_compressor(compression_Level_Int) };
@@ -68,7 +80,8 @@ pub fn compress_File_With_Gzip(input_Path: &Path, config: &gzip_Config) -> Resul
 
     // Inner scope ensures we always free the compressor after attempting compression.
     let compression_Result = (|| {
-        let max_Output_Size = unsafe { libdeflate_gzip_compress_bound(compressor, input_Data.len()) };
+        let max_Output_Size =
+            unsafe { libdeflate_gzip_compress_bound(compressor, input_Data.len()) };
         let mut output_Buffer = vec![0u8; max_Output_Size];
 
         let actual_Size = unsafe {
@@ -113,7 +126,9 @@ pub fn compress_All_Files_With_Gzip(
     worker_Threads: usize,
 ) -> Vec<(PathBuf, Result<compression_Result, String>)> {
     // Build a custom thread pool so callers can cap CPU usage in shared environments.
-    let pool_Result = rayon::ThreadPoolBuilder::new().num_threads(worker_Threads).build();
+    let pool_Result = rayon::ThreadPoolBuilder::new()
+        .num_threads(worker_Threads)
+        .build();
 
     let threadpool_Results = match pool_Result {
         Ok(thread_Pool) => thread_Pool.install(|| {

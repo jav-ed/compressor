@@ -7,7 +7,11 @@ use predicates::str::contains;
 #[test]
 fn rejects_Out_Of_Range_Levels() {
     for (flag, values, range) in [
-        ("--brotli-level", ["-1", "15", "18446744073709551616"], "0..=11"),
+        (
+            "--brotli-level",
+            ["-1", "15", "18446744073709551616"],
+            "0..=11",
+        ),
         ("--gzip-level", ["0", "13", "4294967296"], "1..=12"),
         ("--zstd-level", ["-1", "23", "2147483648"], "1..=22"),
     ] {
@@ -32,7 +36,13 @@ fn accepts_Level_Boundaries() {
             .arg("--dir")
             .arg(directory.path())
             .args([
-                "--no-cache", "--brotli-level", brotli, "--gzip-level", gzip, "--zstd-level", zstd,
+                "--no-cache",
+                "--brotli-level",
+                brotli,
+                "--gzip-level",
+                gzip,
+                "--zstd-level",
+                zstd,
             ])
             .assert()
             .success();

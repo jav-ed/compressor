@@ -2,19 +2,19 @@
 #![allow(non_camel_case_types)]
 #![allow(non_upper_case_globals)]
 
-use std::ffi::CStr;
 use std::ffi::c_void;
+use std::ffi::CStr;
 use std::fs;
 use std::io::Write;
 use std::path::{Path, PathBuf};
 
-use rayon::prelude::*;
 use crate::log_Styles;
 use crate::metrics::compression_Result;
 use crate::sidecar_Publication::{check_Sidecar_Destination, publish_File, sidecar_Output_Error};
+use rayon::prelude::*;
 use zstd_sys::{
-    ZSTD_CCtx, ZSTD_compress, ZSTD_compressBound, ZSTD_createCCtx, ZSTD_freeCCtx, ZSTD_getErrorName,
-    ZSTD_isError,
+    ZSTD_CCtx, ZSTD_compress, ZSTD_compressBound, ZSTD_createCCtx, ZSTD_freeCCtx,
+    ZSTD_getErrorName, ZSTD_isError,
 };
 
 // Configuration for Zstd compression using libzstd. Defaults aim for strong compression without being extreme.
@@ -24,13 +24,18 @@ pub struct zstd_Config {
 
 impl Default for zstd_Config {
     fn default() -> Self {
-        Self { compression_Level: 19 }
+        Self {
+            compression_Level: 19,
+        }
     }
 }
 
 // Defensive guard to avoid double-compressing zstd files and already-compressed binaries.
 pub fn should_Compress_With_Zstd(input_Path: &Path) -> bool {
-    let extension_Str = input_Path.extension().and_then(|ext| ext.to_str()).unwrap_or("");
+    let extension_Str = input_Path
+        .extension()
+        .and_then(|ext| ext.to_str())
+        .unwrap_or("");
 
     if extension_Str.eq_ignore_ascii_case("zst") {
         return false;
@@ -38,13 +43,27 @@ pub fn should_Compress_With_Zstd(input_Path: &Path) -> bool {
 
     !matches!(
         extension_Str,
-        "jpg" | "jpeg" | "png" | "webp" | "avif" | "gif" | "mp4" | "mp3" | "pdf" | "zip" | "gz"
-            | "br" | "zst"
+        "jpg"
+            | "jpeg"
+            | "png"
+            | "webp"
+            | "avif"
+            | "gif"
+            | "mp4"
+            | "mp3"
+            | "pdf"
+            | "zip"
+            | "gz"
+            | "br"
+            | "zst"
     )
 }
 
 // Compress a single file into a .zst sidecar using libzstd for speed and ratio.
-pub fn compress_File_With_Zstd(input_Path: &Path, config: &zstd_Config) -> Result<compression_Result, String> {
+pub fn compress_File_With_Zstd(
+    input_Path: &Path,
+    config: &zstd_Config,
+) -> Result<compression_Result, String> {
     let file_Name = input_Path
         .file_name()
         .and_then(|name| name.to_str())
@@ -55,8 +74,12 @@ pub fn compress_File_With_Zstd(input_Path: &Path, config: &zstd_Config) -> Resul
 
     check_Sidecar_Destination(&output_Path)?;
 
-    let input_Data = fs::read(input_Path)
-        .map_err(|error| format!("Failed to read input file {}: {error}", input_Path.display()))?;
+    let input_Data = fs::read(input_Path).map_err(|error| {
+        format!(
+            "Failed to read input file {}: {error}",
+            input_Path.display()
+        )
+    })?;
 
     let zstd_Context: *mut ZSTD_CCtx = unsafe { ZSTD_createCCtx() };
     if zstd_Context.is_null() {
@@ -116,7 +139,9 @@ pub fn compress_All_Files_With_Zstd(
     worker_Threads: usize,
 ) -> Vec<(PathBuf, Result<compression_Result, String>)> {
     // Build a custom thread pool so callers can tune CPU usage.
-    let pool_Result = rayon::ThreadPoolBuilder::new().num_threads(worker_Threads).build();
+    let pool_Result = rayon::ThreadPoolBuilder::new()
+        .num_threads(worker_Threads)
+        .build();
 
     let threadpool_Results = match pool_Result {
         Ok(thread_Pool) => thread_Pool.install(|| {

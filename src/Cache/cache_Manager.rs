@@ -191,10 +191,17 @@ pub fn store_Artifact_From_Dist(
         return Ok(());
     }
 
-    let parent = cache_Artifact_Path.parent()
-        .ok_or_else(|| format!("Cache artifact has no parent directory: {}", cache_Artifact_Path.display()))?;
+    let parent = cache_Artifact_Path.parent().ok_or_else(|| {
+        format!(
+            "Cache artifact has no parent directory: {}",
+            cache_Artifact_Path.display()
+        )
+    })?;
     fs::create_dir_all(parent).map_err(|error| {
-        format!("Failed to create cache artifacts directory {}: {error}", parent.display())
+        format!(
+            "Failed to create cache artifacts directory {}: {error}",
+            parent.display()
+        )
     })?;
 
     let link_Result = if b_Replace_Artifact {
@@ -252,7 +259,11 @@ pub fn store_Artifact_From_Dist(
             match publish_Copy(dist_Output_Path, cache_Artifact_Path, b_Replace_Artifact) {
                 Ok(()) => Ok(()),
                 // Another store may already have published this content-addressed artifact.
-                Err(error) if !b_Replace_Artifact && error.kind() == io::ErrorKind::AlreadyExists => Ok(()),
+                Err(error)
+                    if !b_Replace_Artifact && error.kind() == io::ErrorKind::AlreadyExists =>
+                {
+                    Ok(())
+                }
                 Err(copy_Error) => Err(format!(
                     "Copy fallback failed: dist={} cache={} error={}",
                     dist_Output_Path.display(),
@@ -264,11 +275,19 @@ pub fn store_Artifact_From_Dist(
     }
 }
 
-fn publish_Copy(source_Path: &Path, destination_Path: &Path, b_Replace_Existing: bool) -> io::Result<()> {
+fn publish_Copy(
+    source_Path: &Path,
+    destination_Path: &Path,
+    b_Replace_Existing: bool,
+) -> io::Result<()> {
     let mut source = fs::File::open(source_Path)?;
     let permissions = source.metadata()?.permissions();
-    publish_File_With_Mode(destination_Path, |destination| {
-        io::copy(&mut source, destination)?;
-        destination.set_permissions(permissions)
-    }, b_Replace_Existing)
+    publish_File_With_Mode(
+        destination_Path,
+        |destination| {
+            io::copy(&mut source, destination)?;
+            destination.set_permissions(permissions)
+        },
+        b_Replace_Existing,
+    )
 }

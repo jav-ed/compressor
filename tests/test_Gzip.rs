@@ -21,16 +21,19 @@ fn gzip_matches_golden() {
     let manifest_dir = Path::new(env!("CARGO_MANIFEST_DIR"));
     std::fs::copy(manifest_dir.join("tests/golden/input_file_1.txt"), &input).unwrap();
 
-    run_bin(tmp.path(), &[
-        "--dir",
-        "dist",
-        "--gzip",
-        "--no-brotli",
-        "--no-zstd",
-        "--threads",
-        "2",
-        "--no-color",
-    ])
+    run_bin(
+        tmp.path(),
+        &[
+            "--dir",
+            "dist",
+            "--gzip",
+            "--no-brotli",
+            "--no-zstd",
+            "--threads",
+            "2",
+            "--no-color",
+        ],
+    )
     .success();
 
     let produced = std::fs::read(input.with_extension("txt.gz")).unwrap();

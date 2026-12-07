@@ -56,25 +56,36 @@ pub fn run_Gzip_Phase(
             .unwrap_or_else(|| input_File.to_string_lossy().to_string());
         let input_Bytes = fs::metadata(input_File).map(|meta| meta.len()).unwrap_or(0);
         let input_Data = fs::read(input_File).unwrap_or_else(|error| {
-            eprintln!("ERROR: Failed to read input file {}: {error}", input_File.display());
+            eprintln!(
+                "ERROR: Failed to read input file {}: {error}",
+                input_File.display()
+            );
             std::process::exit(1);
         });
 
-        let hash = cache_Hash::compute_Gzip_Cache_Hash(&input_Data, gzip_Config_Instance.compression_Level);
+        let hash = cache_Hash::compute_Gzip_Cache_Hash(
+            &input_Data,
+            gzip_Config_Instance.compression_Level,
+        );
 
         if b_Enable_Cache && !b_Force_Recompress {
             let expected = cache_Index_Instance.get(&relative_Key, "gzip");
             if expected == Some(hash.as_str()) {
                 let cache_Paths = cache_Paths_Instance.unwrap();
-                let artifact_Path = cache_Paths.artifact_Path(cache_Manager::codec_Kind::Gzip, &hash);
+                let artifact_Path =
+                    cache_Paths.artifact_Path(cache_Manager::codec_Kind::Gzip, &hash);
                 if artifact_Path.exists() {
-                    let output_Path =
-                        cache_Manager::sidecar_Output_Path(input_File, cache_Manager::codec_Kind::Gzip)
-                            .unwrap_or_else(|error| {
-                                eprintln!("ERROR: {error}");
-                                std::process::exit(1);
-                            });
-                    let out_Bytes = fs::metadata(&artifact_Path).map(|meta| meta.len()).unwrap_or(0);
+                    let output_Path = cache_Manager::sidecar_Output_Path(
+                        input_File,
+                        cache_Manager::codec_Kind::Gzip,
+                    )
+                    .unwrap_or_else(|error| {
+                        eprintln!("ERROR: {error}");
+                        std::process::exit(1);
+                    });
+                    let out_Bytes = fs::metadata(&artifact_Path)
+                        .map(|meta| meta.len())
+                        .unwrap_or(0);
                     gzip_Hit_Items.push((artifact_Path, output_Path, input_Bytes, out_Bytes));
                     cache_Summary_Instance.gzip_Hits += 1;
                     println!("[Gzip] CACHE_HIT  {}", relative_Key);
@@ -157,7 +168,8 @@ pub fn run_Gzip_Phase(
                             })
                             .clone();
                         let cache_Paths = cache_Paths_Instance.unwrap();
-                        let artifact_Path = cache_Paths.artifact_Path(cache_Manager::codec_Kind::Gzip, &hash);
+                        let artifact_Path =
+                            cache_Paths.artifact_Path(cache_Manager::codec_Kind::Gzip, &hash);
                         if let Err(error) = cache_Manager::store_Artifact_From_Dist(
                             &compression_Result.output_Path,
                             &artifact_Path,
@@ -191,4 +203,3 @@ pub fn run_Gzip_Phase(
     metrics_Instance.record_gzip(0, 0, Some(phase_Start.elapsed().as_millis() as u64));
     println!("[Gzip] Parallel gzip compression completed.");
 }
-
