@@ -13,9 +13,11 @@ use blake3::Hasher;
 // - codec name
 // - codec level + codec-specific parameters
 // - cache schema version (so future changes invalidate automatically)
+// - encoder revision when a codec's output changes independently
 //
 // This keeps cache reuse deterministic and safe: if anything relevant changes, the hash changes.
 pub const CACHE_SCHEMA_VERSION: &str = "v1";
+const BROTLI_ENCODER_REVISION: &str = "brotlic-0.8.4-c-1.2.1";
 
 pub fn compute_Brotli_Cache_Hash(
     input_Bytes: &[u8],
@@ -28,6 +30,9 @@ pub fn compute_Brotli_Cache_Hash(
     hasher.update(CACHE_SCHEMA_VERSION.as_bytes());
     hasher.update(&[0]);
     hasher.update(b"brotli");
+    hasher.update(&[0]);
+    // Drop old Brotli hits when encoder bytes change. Gzip and Zstandard keep their keys.
+    hasher.update(BROTLI_ENCODER_REVISION.as_bytes());
     hasher.update(&[0]);
     hasher.update(&quality_Level.to_le_bytes());
     hasher.update(&lgwin_Value.to_le_bytes());

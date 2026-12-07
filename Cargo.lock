@@ -123,23 +123,21 @@ dependencies = [
 ]
 
 [[package]]
-name = "brotli-sys"
-version = "0.3.2"
+name = "brotlic"
+version = "0.8.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "4445dea95f4c2b41cde57cc9fee236ae4dbae88d8fcbdb4750fc1bb5d86aaecd"
+checksum = "2191d58e061de06588bbed469453b84b6f732c1040a4ea76ae0551ea1c203958"
 dependencies = [
- "cc",
- "libc",
+ "brotlic-sys",
 ]
 
 [[package]]
-name = "brotli2"
-version = "0.3.2"
+name = "brotlic-sys"
+version = "0.2.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "0cb036c3eade309815c15ddbacec5b22c4d1f3983a774ab2eac2e3e9ea85568e"
+checksum = "44564126338ef14526ee5eddb56795cde7fc432ced4f3cfc39f1ec4fe74929c8"
 dependencies = [
- "brotli-sys",
- "libc",
+ "cc",
 ]
 
 [[package]]
@@ -232,7 +230,7 @@ version = "0.1.0"
 dependencies = [
  "assert_cmd",
  "blake3",
- "brotli2",
+ "brotlic",
  "clap",
  "colored",
  "libc",
