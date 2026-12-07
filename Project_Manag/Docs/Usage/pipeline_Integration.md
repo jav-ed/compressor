@@ -6,11 +6,13 @@ How a build pipeline calls `compressor`. The model is simple: the build tool wri
 
 ```sh
 bun run build                                   # 1. build: writes a fresh, uncompressed dist/
-compressor --dir dist --no-color                # 2. compress: sidecars next to every text file
+compressor --dir dist --no-color                # 2. compress: sidecars next to files selected by extension
 rsync -a --delete dist/ host:/srv/site/releases/<id>/   # 3. deploy the prepared folder
 ```
 
-`dist/` is thrown away by every build. The cache is not: keep it between runs and out of git.
+The compressor selects files by the ten default web extensions plus any `--include-extension` additions. [File selection](../Descr/compressor_Overview.md#which-files-it-picks)
+
+Each build recreates `dist/`. Keep the cache between runs and out of git.
 
 ## Folder layout
 
@@ -34,16 +36,16 @@ compressor --dir dist/client --cache-dir Cache/Super_Compressor --no-color
 ## Rules a pipeline keeps
 
 - Compress in its own step, after every file of the build exists (social cards and search indexes included), and before the deploy.
-- One compress step per build. A second run on the same `dist/` fails on the first existing sidecar, by design.
+- Use one compression step per build. A run fails if a sidecar it would write already exists.
 - No runtime compression on the server: Caddy serves the sidecars (`precompressed br zstd gzip`).
-- The cache may be deleted at any time; the next run is slower, never wrong.
+- You can delete the cache between runs. The next run builds it again.
 - An EXDEV error is a misconfigured environment. Fix the mount; do not add `--allow-copy-fallback` to make it pass.
 
 ## Useful variants
 
 ```sh
 compressor --dir dist --no-cache            # debugging: no cache at all
-compressor --dir dist --force-recompress    # cold run that still refreshes the cache
+compressor --dir dist --force-recompress    # recompress and replace cached artifacts
 ```
 
 Every flag: [CLI reference](cli_Reference.md). Failures: [Troubleshooting](troubleshooting.md).

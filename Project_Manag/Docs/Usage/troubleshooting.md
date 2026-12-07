@@ -12,7 +12,7 @@ The runbook for the failures seen in practice. Each entry says what the message 
 
 ## Destination sidecar already exists
 
-**Meaning:** a file such as `app.js.br` is already in `--dir`. The tool never overwrites, so it stops.
+**Meaning:** a sidecar the tool would write, such as `app.js.br`, is already in `--dir`. The tool preserves the sidecar and stops.
 
 **Usual causes:** the compressor ran twice on the same `dist/` without a fresh build; another tool or plugin wrote sidecars first; the build itself emits compressed files.
 
@@ -22,7 +22,7 @@ The runbook for the failures seen in practice. Each entry says what the message 
 
 **Meaning:** `Cache/Super_Compressor/index.json` cannot be read or parsed.
 
-**What happens:** a loud warning, the cache counts as empty, this run compresses everything, and a new index is written atomically at the end.
+**What happens:** the tool warns and treats the cache as empty. After compression, it saves a new index atomically. A save failure stops the run.
 
 **Fix:** usually nothing. If it repeats, look for two runs writing the same cache at once, or for filesystem errors.
 
@@ -32,4 +32,4 @@ The runbook for the failures seen in practice. Each entry says what the message 
 
 **What happens:** it counts as a cache miss; the file is compressed again and the cache is healed.
 
-**Fix:** nothing. The cache is an optimization, and deleting parts of it is safe.
+**Fix:** no action is needed. You can remove cache files between runs.
