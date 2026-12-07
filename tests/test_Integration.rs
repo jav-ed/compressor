@@ -24,7 +24,10 @@ fn cli_errors_on_missing_dir_flag() {
 
 #[test]
 fn cli_errors_on_nonexistent_dir() {
-    run_bin(Path::new("."), &["--dir", "not_real_dir", "--brotli", "--no-color"]).failure();
+    let tmp = TempDir::new().unwrap();
+    run_bin(tmp.path(), &["--dir", "not_real_dir", "--brotli", "--no-color"])
+        .code(1)
+        .stderr(contains("ERROR: Target directory does not exist or is not a directory: not_real_dir"));
 }
 
 // 9/10. A completed report must not exist if the cache index fails after compression.

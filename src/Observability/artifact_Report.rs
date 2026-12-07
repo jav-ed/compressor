@@ -29,6 +29,7 @@ fn validate_Destination(destination: &Path) -> Result<(), String> {
         Err(error) => return Err(format!("Cannot inspect report destination {}: {error}", destination.display())),
     }
 
+    // Path::file_name ignores trailing separators and ".", which a file destination cannot take.
     let b_Has_File_Name = destination.file_name().is_some_and(|name| {
         destination.as_os_str().as_encoded_bytes().ends_with(name.as_encoded_bytes())
     });

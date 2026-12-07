@@ -3,11 +3,19 @@ use std::fs::{self, File, Permissions};
 use std::io;
 use std::os::unix::fs::PermissionsExt;
 use std::path::Path;
-use tempfile::Builder;
+use tempfile::{Builder, NamedTempFile};
 
 pub(crate) fn publish_File<T>(
     output_Path: &Path,
     write_Contents: impl FnOnce(&mut File) -> io::Result<T>,
+) -> io::Result<T> {
+    publish_File_With_Mode(output_Path, write_Contents, false)
+}
+
+pub(crate) fn publish_File_With_Mode<T>(
+    output_Path: &Path,
+    write_Contents: impl FnOnce(&mut File) -> io::Result<T>,
+    b_Replace_Existing: bool,
 ) -> io::Result<T> {
     let parent_Dir = output_Path.parent()
         .filter(|path| !path.as_os_str().is_empty())
@@ -20,11 +28,31 @@ pub(crate) fn publish_File<T>(
         .tempfile_in(parent_Dir)
         .map_err(|error| io::Error::other(format!("Failed to create temporary output: {error}")))?;
 
-    let publication = (|| {
+    let write_Result = (|| {
         let result = write_Contents(temporary.as_file_mut())?;
         temporary.as_file().sync_all()
             .map_err(|error| io::Error::other(format!("Failed to sync temporary output: {error}")))?;
+        Ok(result)
+    })();
 
+    publish_Staged_File(temporary, output_Path, write_Result, b_Replace_Existing)
+}
+
+pub(crate) fn replace_Staged_File<F>(temporary: NamedTempFile<F>, output_Path: &Path) -> io::Result<()> {
+    publish_Staged_File(temporary, output_Path, Ok(()), true)
+}
+
+fn publish_Staged_File<T, F>(
+    mut temporary: NamedTempFile<F>,
+    output_Path: &Path,
+    write_Result: io::Result<T>,
+    b_Replace_Existing: bool,
+) -> io::Result<T> {
+    let publication = write_Result.and_then(|result| {
+        if b_Replace_Existing {
+            fs::rename(temporary.path(), output_Path)?;
+            return Ok(result);
+        }
         // The copy fallback can use this even on a filesystem that cannot make hardlinks.
         renameat_with(CWD, temporary.path(), CWD, output_Path, RenameFlags::NOREPLACE)
             .map_err(|error| {
@@ -35,7 +63,7 @@ pub(crate) fn publish_File<T>(
                 io::Error::other(format!("No-replace rename failed: {error}"))
             })?;
         Ok(result)
-    })();
+    });
 
     match publication {
         Ok(result) => {

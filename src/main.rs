@@ -107,7 +107,7 @@ fn main() {
 
     let dir_Path = Path::new(&target_Dir);
     if !dir_Path.is_dir() {
-        eprintln!("ERROR: Target directory does not exist or is not a directory.");
+        eprintln!("ERROR: Target directory does not exist or is not a directory: {}", dir_Path.display());
         std::process::exit(1);
     }
 

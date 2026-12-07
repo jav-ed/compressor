@@ -32,7 +32,7 @@ A value outside the range stops the run before anything is read, with exit statu
 
 ## Threads
 
-- `--threads <N|auto>` (default `auto`). Each codec runs in its own Rayon pool of this size. It takes `auto` (in any case) or a whole number from 1 up; anything else stops the run with exit status 2.
+- `--threads <N|auto>` (default `auto`). A codec's compression pool uses this many workers. Its separate cache-restore pool uses the smaller of this size and four. It takes `auto` (in any case) or a whole number from 1 up. Anything else stops the run with exit status 2.
 - `auto` is `physical cores - 1`, capped by the number of files, never below 1. It leaves one core free on a shared build server and starts no large pool for three files.
 
 ## Output
@@ -46,21 +46,28 @@ A value outside the range stops the run before anything is read, with exit statu
 
 - `--cache` / `--no-cache`: on by default; the negative flag wins.
 - `--cache-dir <PATH>`: an explicit cache folder, for a nested output such as `dist/client` (the derived default would land inside the build). It must be outside the compressed folder. Use the same filesystem for hardlinks or opt into copying with `--allow-copy-fallback`.
-- `--force-recompress`: ignores every cache hit and compresses everything again; the fresh results still refresh the cache.
+- `--force-recompress`: recompresses all selected files for enabled codecs. With caching enabled, it atomically replaces each cached artifact with the fresh result. Sidecars from earlier builds keep their original inode and bytes.
 - `--allow-copy-fallback`: when a hardlink fails, copy the file instead. Off by default, and only for an environment where the filesystem rule cannot be met.
 
 Where the cache lives by default and how it decides a hit: [Cache design](../Architecture/cache_Design.md).
+
+## Help and version
+
+- `-h` / `--help` prints the help and exits.
+- `-V` / `--version` prints the version and exits.
 
 ## Exit behavior
 
 The run stops with a non-zero exit when:
 
-- `--dir` is missing or not a folder, a level is out of range, a `--threads` value is not `auto` or a whole number from 1 up, or an `--include-extension` value is invalid;
-- a sidecar it would write already exists;
-- a hardlink restore or store fails (unless `--allow-copy-fallback`);
-- the cache folder cannot be resolved, or `index.json` cannot be written at the end;
-- an encoder, sidecar write, sync or publication fails, or an input changed while the run read it (with `--report`);
-- the report destination is occupied, its parent directory is missing, or writing or publishing the report fails.
+- `--dir` is missing. If the supplied path is missing or is not a directory, the error names that path.
+- A level is out of range, a `--threads` value is not `auto` or a whole number from 1 up, or an `--include-extension` value is invalid.
+- `--cache-dir` is combined with `--no-cache` (exit status 2).
+- A sidecar it would write already exists.
+- A hardlink restore or store fails (unless `--allow-copy-fallback`).
+- The cache folder cannot be resolved, or `index.json` cannot be written.
+- An encoder, sidecar write, sync or publication fails, or an input changed while the run read it (with `--report`).
+- The report destination is occupied, its parent directory is missing or invalid, or writing or publishing the report fails.
 
 It warns and continues when:
 

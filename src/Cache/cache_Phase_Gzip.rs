@@ -162,6 +162,7 @@ pub fn run_Gzip_Phase(
                             &compression_Result.output_Path,
                             &artifact_Path,
                             b_Allow_Copy_Fallback,
+                            b_Force_Recompress,
                         ) {
                             eprintln!("ERROR: {error}");
                             std::process::exit(1);

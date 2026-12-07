@@ -4,17 +4,9 @@
 use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
+use tempfile::Builder;
 
-use crate::sidecar_Publication::publish_File;
-
-// Linux errno for cross-device link.
-//
-// We treat EXDEV as a fatal invariant violation by default because the compressed output and
-// `Cache/Super_Compressor/` must live on the same filesystem to enable hardlink restores.
-//
-// We use `raw_os_error == 18` because `std::io::ErrorKind::CrossDeviceLink` is not available on
-// older toolchains.
-const LINUX_EXDEV: i32 = 18;
+use crate::sidecar_Publication::{publish_File_With_Mode, replace_Staged_File};
 
 #[derive(Debug, Clone, Copy)]
 pub enum codec_Kind {
@@ -147,7 +139,7 @@ pub fn restore_Sidecar_From_Cache(
             }
 
             if !b_Allow_Copy_Fallback {
-                if error.raw_os_error() == Some(LINUX_EXDEV) {
+                if error.kind() == io::ErrorKind::CrossesDevices {
                     return Err(format!(
                         "Hardlink restore failed with EXDEV (cache + dist must be same filesystem): cache={} dist={} (fix: ensure both paths are on the same mount, or pass --allow-copy-fallback)",
                         cache_Artifact_Path.display(),
@@ -171,7 +163,7 @@ pub fn restore_Sidecar_From_Cache(
             );
 
             // Copy fallback is a byte-for-byte copy (no recompression). It is opt-in only.
-            match publish_Copy(cache_Artifact_Path, dist_Output_Path) {
+            match publish_Copy(cache_Artifact_Path, dist_Output_Path, false) {
                 Ok(()) => Ok(()),
                 Err(error) if error.kind() == io::ErrorKind::AlreadyExists => Err(format!(
                     "Destination already exists (invariant violation): {}",
@@ -192,32 +184,49 @@ pub fn store_Artifact_From_Dist(
     dist_Output_Path: &Path,
     cache_Artifact_Path: &Path,
     b_Allow_Copy_Fallback: bool,
+    b_Replace_Artifact: bool,
 ) -> Result<(), String> {
-    // Cache store is best-effort with strong invariants:
-    // - if artifact already exists, keep it (content addressed by hash)
-    // - otherwise create parent dirs and hardlink from dist output into cache
-    if cache_Artifact_Path.exists() {
+    // Keep an existing content-addressed artifact unless a forced run is repairing it.
+    if !b_Replace_Artifact && cache_Artifact_Path.exists() {
         return Ok(());
     }
 
-    if let Some(parent) = cache_Artifact_Path.parent() {
-        fs::create_dir_all(parent).map_err(|error| {
-            format!(
-                "Failed to create cache artifacts directory {}: {error}",
-                parent.display()
-            )
-        })?;
-    }
+    let parent = cache_Artifact_Path.parent()
+        .ok_or_else(|| format!("Cache artifact has no parent directory: {}", cache_Artifact_Path.display()))?;
+    fs::create_dir_all(parent).map_err(|error| {
+        format!("Failed to create cache artifacts directory {}: {error}", parent.display())
+    })?;
 
-    match fs::hard_link(dist_Output_Path, cache_Artifact_Path) {
+    let link_Result = if b_Replace_Artifact {
+        // Rename changes the cached name to the fresh inode. Other links keep their old inode.
+        let temporary = Builder::new()
+            .prefix(".compressor-")
+            .make_in(parent, |path| fs::hard_link(dist_Output_Path, path));
+        match temporary {
+            Ok(link) => {
+                return replace_Staged_File(link, cache_Artifact_Path).map_err(|error| {
+                    format!(
+                        "Failed to replace cache artifact {} from {}: {error}",
+                        cache_Artifact_Path.display(),
+                        dist_Output_Path.display()
+                    )
+                });
+            }
+            Err(error) => Err(error),
+        }
+    } else {
+        fs::hard_link(dist_Output_Path, cache_Artifact_Path)
+    };
+
+    match link_Result {
         Ok(()) => Ok(()),
         Err(error) => {
-            if error.kind() == io::ErrorKind::AlreadyExists {
+            if !b_Replace_Artifact && error.kind() == io::ErrorKind::AlreadyExists {
                 return Ok(());
             }
 
             if !b_Allow_Copy_Fallback {
-                if error.raw_os_error() == Some(LINUX_EXDEV) {
+                if error.kind() == io::ErrorKind::CrossesDevices {
                     return Err(format!(
                         "Hardlink cache store failed with EXDEV (cache + dist must be same filesystem): dist={} cache={} (fix: ensure both paths are on the same mount, or pass --allow-copy-fallback)",
                         dist_Output_Path.display(),
@@ -240,10 +249,10 @@ pub fn store_Artifact_From_Dist(
                 error
             );
 
-            match publish_Copy(dist_Output_Path, cache_Artifact_Path) {
+            match publish_Copy(dist_Output_Path, cache_Artifact_Path, b_Replace_Artifact) {
                 Ok(()) => Ok(()),
                 // Another store may already have published this content-addressed artifact.
-                Err(error) if error.kind() == io::ErrorKind::AlreadyExists => Ok(()),
+                Err(error) if !b_Replace_Artifact && error.kind() == io::ErrorKind::AlreadyExists => Ok(()),
                 Err(copy_Error) => Err(format!(
                     "Copy fallback failed: dist={} cache={} error={}",
                     dist_Output_Path.display(),
@@ -255,11 +264,11 @@ pub fn store_Artifact_From_Dist(
     }
 }
 
-fn publish_Copy(source_Path: &Path, destination_Path: &Path) -> io::Result<()> {
+fn publish_Copy(source_Path: &Path, destination_Path: &Path, b_Replace_Existing: bool) -> io::Result<()> {
     let mut source = fs::File::open(source_Path)?;
     let permissions = source.metadata()?.permissions();
-    publish_File(destination_Path, |destination| {
+    publish_File_With_Mode(destination_Path, |destination| {
         io::copy(&mut source, destination)?;
         destination.set_permissions(permissions)
-    })
+    }, b_Replace_Existing)
 }

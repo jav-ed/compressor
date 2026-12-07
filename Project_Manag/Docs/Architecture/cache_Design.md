@@ -1,6 +1,6 @@
 # Architecture: Cache design
 
-Build tools delete `dist/` on every run, and Brotli at level 11 is the slowest step of a deploy. The cache keeps every sidecar the tool has made, keyed on what produced it, and puts it back as a hardlink when the same file comes again. It is an optimization only: deleting it costs time, never correctness.
+Build tools delete `dist/` on every run, and Brotli at level 11 is the slowest step of a deploy. The cache stores sidecars by content and codec settings and restores them as hardlinks. You can delete the cache between runs. The next run builds it again.
 
 ## Where it lives
 
@@ -26,17 +26,17 @@ Cache/Super_Compressor/
 1. Hash every input.
 2. **Hit:** the index has this relative path with this hash, and the artifact file exists. The artifact is hardlinked to `file.ext.br` in `--dir`.
 3. **Miss:** compress into a temporary file in `--dir`, finish and sync it, then publish the sidecar with a no-replace rename. Hardlink the completed sidecar into `artifacts/` and record its hash in the index.
-4. **Copy fallback:** copy into a temporary file in the destination directory, sync it and publish it with the same no-replace rename.
-5. An existing output sidecar is an error on every path. A cache store keeps an existing artifact at the same content-addressed key.
+4. **Copy fallback:** copy into a temporary file in the destination directory, sync it and publish it. The rename replaces the destination only for a forced cache store.
+5. An existing output sidecar is an error on every path. An ordinary cache store keeps an existing artifact at the same content-addressed key.
 
-`--force-recompress` treats every file as a miss. `--no-cache` skips the cache entirely. A codec that is switched off leaves its part of the cache untouched.
+`--force-recompress` treats every selected file as a miss. With caching enabled, it stages a hardlink to the fresh sidecar next to the cached artifact and atomically renames it over the cache entry. Earlier build hardlinks keep their original inode and bytes. `--no-cache` disables cache lookups and writes. A codec that is switched off leaves its part of the cache untouched.
 
 ## The index
 
 - `index.json` maps a path relative to `--dir` to one hash per codec. Its keys are written in sorted order so diffs stay readable; the order carries no meaning.
-- It is written once at the end of a run, to a temporary file that is then renamed, so a crash never leaves half an index. Its timestamp changes on every run.
-- An unreadable or corrupt index is a warning: the cache counts as empty, the run is cold, and a fresh index replaces it. A missing artifact is a cache miss that heals itself.
+- A run with caching enabled saves it once after compression and before report publication. It writes a temporary file and renames it over the index. A write or rename failure stops the run.
+- An unreadable or corrupt index triggers a warning. The run treats it as an empty cache and writes a fresh index when it reaches the save step. A missing artifact is a cache miss that heals itself.
 
 ## What the cache is not
 
-Not a source of truth, not deployed, not shared between projects, not in git. Hardlinks do not survive the deploy copy, which is expected: the server receives normal files.
+The cache is disposable build data. Different build roots can use the same explicit cache in successive runs. A hit requires the same relative path and hash, so a rename can miss even if the artifact is present. Keep the cache out of git and deploy only the build folder. The deploy copy gives the server normal files.
