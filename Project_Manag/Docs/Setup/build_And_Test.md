@@ -18,7 +18,7 @@ ln -sfn "$PWD/target/release/compressor" ~/.local/bin/compressor
 command -v compressor
 ```
 
-Some site pipelines still name `target/release/compressor` of this repo directly ([internal repo paths](internal_Repo_Paths.md)).
+Every site pipeline names this link, never the checkout path, so moving the repository needs only the link changed ([internal repo paths](internal_Repo_Paths.md)).
 
 ## Automated tests
 
