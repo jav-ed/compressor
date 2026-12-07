@@ -18,7 +18,7 @@ set -euo pipefail
 #   only changed files recompress, unchanged files are restored instantly from cache.
 #
 # Inputs:
-# - Bubble_Tea project root (optional arg1).
+# - Astro site root (required first argument).
 # - FILE_REL env var (optional): file to mutate (default: `index.html`).
 # - CONTROL_FILE_REL env var (optional): unchanged file to assert hits (default: `robots.txt`).
 # - COMPRESSOR_BIN env var (optional): override compressor binary path.
@@ -29,17 +29,14 @@ set -euo pipefail
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 source "$SCRIPT_DIR/_common.sh"
 
-resolve_paths "${1:-}"
+resolve_paths "${1-}"
 print_basic_context
 
 FILE_REL="${FILE_REL:-index.html}"
 CONTROL_FILE_REL="${CONTROL_FILE_REL:-robots.txt}"
 
-require_file "$COMPRESSOR_BIN"
-require_dir "$BUBBLE_TEA_ROOT"
-
 if ! command -v bun >/dev/null 2>&1; then
-  echo "ERROR: bun is not installed or not on PATH (required for Bubble_Tea build)." >&2
+  echo "ERROR: bun is not installed or not on PATH (required to build the Astro site)." >&2
   exit 1
 fi
 
@@ -54,7 +51,7 @@ if ! command -v python3 >/dev/null 2>&1; then
 fi
 
 echo "Step 1: Rebuild dist/ (Astro wipes dist/)"
-(cd "$BUBBLE_TEA_ROOT" && bun astro build)
+(cd -- "$SITE_ROOT" && bun astro build)
 
 require_dir "$DIST_DIR"
 require_no_sidecars_in_dist "$DIST_DIR"
@@ -70,11 +67,11 @@ require_file "$CONTROL_PATH"
 read_hash() {
   local file_key="$1"
   local codec_key="$2"
-  python3 - <<PY
+  python3 - "$INDEX_PATH" "$file_key" "$codec_key" <<'PY'
 import json
-path = r"$INDEX_PATH"
-file_key = r"$file_key"
-codec = r"$codec_key"
+import sys
+
+path, file_key, codec = sys.argv[1:]
 with open(path, "r", encoding="utf-8") as f:
     data = json.load(f)
 try:

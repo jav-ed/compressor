@@ -16,7 +16,7 @@ set -euo pipefail
 #   gzip and zstd should restore via hardlinks (not recompress) on a warm build.
 #
 # Inputs:
-# - Bubble_Tea project root (optional arg1).
+# - Astro site root (required first argument).
 # - FILE_REL env var (optional): file key to verify (default: `index.html`).
 # - COMPRESSOR_BIN env var (optional): override compressor binary path.
 #
@@ -27,16 +27,13 @@ set -euo pipefail
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 source "$SCRIPT_DIR/_common.sh"
 
-resolve_paths "${1:-}"
+resolve_paths "${1-}"
 print_basic_context
 
 FILE_REL="${FILE_REL:-index.html}"
 
-require_file "$COMPRESSOR_BIN"
-require_dir "$BUBBLE_TEA_ROOT"
-
 if ! command -v bun >/dev/null 2>&1; then
-  echo "ERROR: bun is not installed or not on PATH (required for Bubble_Tea build)." >&2
+  echo "ERROR: bun is not installed or not on PATH (required to build the Astro site)." >&2
   exit 1
 fi
 
@@ -51,7 +48,7 @@ if ! command -v python3 >/dev/null 2>&1; then
 fi
 
 echo "Step 1: Rebuild dist/ (Astro wipes dist/)"
-(cd "$BUBBLE_TEA_ROOT" && bun astro build)
+(cd -- "$SITE_ROOT" && bun astro build)
 
 require_dir "$DIST_DIR"
 require_no_sidecars_in_dist "$DIST_DIR"
@@ -96,11 +93,11 @@ require_file "$INDEX_PATH"
 
 read_hash() {
   local codec_key="$1"
-  python3 - <<PY
+  python3 - "$INDEX_PATH" "$FILE_REL" "$codec_key" <<'PY'
 import json
-path = r"$INDEX_PATH"
-file_key = r"$FILE_REL"
-codec = r"$codec_key"
+import sys
+
+path, file_key, codec = sys.argv[1:]
 with open(path, "r", encoding="utf-8") as f:
     data = json.load(f)
 try:

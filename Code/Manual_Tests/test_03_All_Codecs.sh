@@ -18,7 +18,7 @@ set -euo pipefail
 #   - cache can store entries for all codecs (per-codec cache semantics)
 #
 # Inputs:
-# - Bubble_Tea project root (optional arg1).
+# - Astro site root (required first argument).
 # - FILE_REL env var (optional): file key to validate in cache index (default: `index.html`).
 # - COMPRESSOR_BIN env var (optional): override compressor binary path.
 #
@@ -29,26 +29,23 @@ set -euo pipefail
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 source "$SCRIPT_DIR/_common.sh"
 
-resolve_paths "${1:-}"
+resolve_paths "${1-}"
 print_basic_context
 
 FILE_REL="${FILE_REL:-index.html}"
 
-require_file "$COMPRESSOR_BIN"
-require_dir "$BUBBLE_TEA_ROOT"
-
 if ! command -v bun >/dev/null 2>&1; then
-  echo "ERROR: bun is not installed or not on PATH (required for Bubble_Tea build)." >&2
+  echo "ERROR: bun is not installed or not on PATH (required to build the Astro site)." >&2
   exit 1
 fi
 
-if [[ ! -f "$BUBBLE_TEA_ROOT/package.json" ]]; then
-  echo "ERROR: $BUBBLE_TEA_ROOT does not look like a JS project (missing package.json)." >&2
+if [[ ! -f "$SITE_ROOT/package.json" ]]; then
+  echo "ERROR: $SITE_ROOT does not look like a JS project (missing package.json)." >&2
   exit 1
 fi
 
 echo "Step 1: Rebuild dist/ (Astro wipes dist/)"
-(cd "$BUBBLE_TEA_ROOT" && bun astro build)
+(cd -- "$SITE_ROOT" && bun astro build)
 
 require_dir "$DIST_DIR"
 require_no_sidecars_in_dist "$DIST_DIR"
@@ -94,10 +91,11 @@ if ! command -v python3 >/dev/null 2>&1; then
   exit 1
 fi
 
-python3 - <<PY
+python3 - "$INDEX_PATH" "$FILE_REL" <<'PY'
 import json
-path = r"$INDEX_PATH"
-file_key = r"$FILE_REL"
+import sys
+
+path, file_key = sys.argv[1:]
 with open(path, "r", encoding="utf-8") as f:
     data = json.load(f)
 if file_key not in data:
