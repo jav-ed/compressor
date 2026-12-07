@@ -13,7 +13,7 @@ When a page names `Compressor_Home` or `Og_Image_Home` and you need the real fol
 ```bash
 export Web_Tools_Home=/home/jav/Schreibtisch/Javed/0_Right_Sirat/1_Code/01_Projects/07_Infrastruc/02_Web_Tools
 
-export Compressor_Home=$Web_Tools_Home/02_Workfl_Comp/Compressor
+export Compressor_Home=$Web_Tools_Home/02_Workfl_Comp/Compressor/Compressor_Cli_Code
 export Og_Image_Home=$Web_Tools_Home/02_Workfl_Comp/Og_Image
 export Index_Now_Home=$Web_Tools_Home/02_Workfl_Comp/Index_Now
 export CI_CD_Home=$Web_Tools_Home/02_Workfl_Comp/CI_CD

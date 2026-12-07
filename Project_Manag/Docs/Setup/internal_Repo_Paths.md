@@ -10,7 +10,9 @@ External or third-party reference clones do not belong here. Track those in `rep
 
 | Shortcut | Full path on `javPc` | Use |
 |---|---|---|
-| `Compressor` (this repo) | `~/Schreibtisch/Javed/0_Right_Sirat/1_Code/01_Projects/07_Infrastruc/02_Web_Tools/02_Workfl_Comp/Compressor` | Where the tool is developed and release builds are made (Forgejo `web-service-dev/rust_Compressor`). |
+| `Compressor_Project` | `~/Schreibtisch/Javed/0_Right_Sirat/1_Code/01_Projects/07_Infrastruc/02_Web_Tools/02_Workfl_Comp/Compressor` | Plain project folder that holds the code and the docs repository side by side. |
+| `Compressor` (this repo) | `<Compressor_Project>/Compressor_Cli_Code` | Where the tool is developed and release builds are made (Forgejo `web-service-dev/rust_Compressor`, public on GitHub as `jav-ed/compressor` once published). |
+| `Compressor_Docs` | `<Compressor_Project>/Compressor_Docs` | The documentation site for `compressor.javedab.com`. |
 | `Compressor_Bin` | `~/.local/bin/compressor` | Symlink to this repo's `target/release/compressor`, so every release build is live at once. |
 | `CI_CD` | `~/Schreibtisch/Javed/0_Right_Sirat/1_Code/01_Projects/07_Infrastruc/02_Web_Tools/02_Workfl_Comp/CI_CD` | The Woodpecker and Forgejo runtime whose site pipelines call the compress step. |
 | `Og_Image` | `~/Schreibtisch/Javed/0_Right_Sirat/1_Code/01_Projects/07_Infrastruc/02_Web_Tools/02_Workfl_Comp/Og_Image` | Sibling web tool: social cards, made before the compress step. |
@@ -18,7 +20,7 @@ External or third-party reference clones do not belong here. Track those in `rep
 | `Web_Compression_Study` | `~/Schreibtisch/Javed/0_Right_Sirat/1_Code/04_Research/01_Public/02_Web_Compression_Study` | The public study that measures this tool on a real site. |
 | `Quran_Code` | `~/Schreibtisch/Javed/0_Right_Sirat/1_Code/01_Projects/03_Apps/02_Quran/01_Quran_Code` | The app that packs native and data files with `--include-extension` and `--report`. |
 
-Several site repositories hard-code the release binary path `<Compressor>/target/release/compressor` as `CI_COMPRESSOR_BIN` in their `Code/CI_CD/Config/env.env` (found with `rg CI_COMPRESSOR_BIN`). Moving this repo breaks them until each is changed; the `web-comp-tools` skill says how.
+Every site pipeline names `Compressor_Bin` as `CI_COMPRESSOR_BIN` in its `env.env` (find them with `rg CI_COMPRESSOR_BIN`), so a move of this repo needs only the link changed. Until the site repositories commit that change, a temporary link `<Compressor_Project>/target` points at this repo's `target`, so their committed configs still find the binary ([open issues](../../Live_Working/open_Issues.md)).
 
 ## g12
 
