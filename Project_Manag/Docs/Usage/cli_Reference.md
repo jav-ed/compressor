@@ -32,7 +32,7 @@ A value outside the range stops the run before anything is read, with exit statu
 
 ## Threads
 
-- `--threads <N|auto>` (default `auto`). Each codec runs in its own Rayon pool of this size.
+- `--threads <N|auto>` (default `auto`). Each codec runs in its own Rayon pool of this size. It takes `auto` (in any case) or a whole number from 1 up; anything else stops the run with exit status 2.
 - `auto` is `physical cores - 1`, capped by the number of files, never below 1. It leaves one core free on a shared build server and starts no large pool for three files.
 
 ## Output
@@ -54,7 +54,7 @@ Where the cache lives by default and how it decides a hit: [Cache design](../Arc
 
 The run stops with a non-zero exit when:
 
-- `--dir` is missing or not a folder, a level is out of range, or an `--include-extension` value is invalid;
+- `--dir` is missing or not a folder, a level is out of range, a `--threads` value is not `auto` or a whole number from 1 up, or an `--include-extension` value is invalid;
 - a sidecar it would write already exists;
 - a hardlink restore or store fails (unless `--allow-copy-fallback`);
 - the cache folder cannot be resolved, or `index.json` cannot be written at the end;

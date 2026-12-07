@@ -9,12 +9,9 @@
 - **A compression fails,** or with `--report` an input changed while it was read. A release with missing or stale sidecars must not deploy.
 - **The cache index cannot be written.** The next run would trust stale data.
 - **A level is out of range.** Running at a different level than asked would ship other bytes than the pipeline expects.
+- **A `--threads` value is invalid.** Running with another pool than asked would hide a broken configuration; the run stops with status 2 and names the value and what it accepts.
 
 ## Warning only, and why
 
 - **Corrupt or unreadable `index.json`:** the cache is an optimization, so the run treats it as empty, compresses everything and writes a fresh index.
 - **A missing cache artifact:** a cache miss; it is compressed again and stored.
-
-## The soft fallback still left
-
-An invalid `--threads` value (`--threads 0`, `--threads many`) runs with one thread instead of stopping. It predates the house rule of hard errors and is tracked in [open issues](../../Live_Working/open_Issues.md). Out-of-range levels were the other one; since 2026-12-07 they stop the run.

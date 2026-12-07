@@ -1,21 +1,41 @@
 #![allow(non_snake_case)]
 #![allow(non_camel_case_types)]
 
-// Thread resolution helper for `--threads auto`.
-// - Uses physical cores minus one to avoid oversubscription (never below 1).
-// - Caps by number of files to avoid idle pools on tiny inputs.
-// - Always returns at least 1.
-pub fn resolve_Thread_Count(mode: &str, file_Count: usize) -> usize {
-    if mode.eq_ignore_ascii_case("auto") {
-        let physical = num_cpus::get_physical().max(1);
-        let physical_minus_one = physical.saturating_sub(1).max(1);
-        let limit = file_Count.max(1);
-        let final_Threads = physical_minus_one.min(limit);
-        return final_Threads.max(1);
+use std::{fmt, num::NonZeroUsize};
+
+#[derive(Clone, Debug)]
+pub enum thread_Mode {
+    Auto,
+    Manual(NonZeroUsize),
+}
+
+impl fmt::Display for thread_Mode {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::Auto => formatter.write_str("auto"),
+            Self::Manual(count) => count.fmt(formatter),
+        }
+    }
+}
+
+pub fn parse_Thread_Mode(value: &str) -> Result<thread_Mode, String> {
+    if value.eq_ignore_ascii_case("auto") {
+        return Ok(thread_Mode::Auto);
     }
 
-    match mode.parse::<usize>() {
-        Ok(val) if val > 0 => val,
-        _ => 1,
+    value
+        .parse::<NonZeroUsize>()
+        .map(thread_Mode::Manual)
+        .map_err(|_| format!("expected 'auto' or an integer in 1..={}", usize::MAX))
+}
+
+// Auto leaves one physical core free and caps the pool at the number of files.
+// Always use at least one thread, including when there are no files.
+pub fn resolve_Thread_Count(mode: &thread_Mode, file_Count: usize) -> usize {
+    match mode {
+        thread_Mode::Auto => num_cpus::get_physical()
+            .saturating_sub(1)
+            .clamp(1, file_Count.max(1)),
+        thread_Mode::Manual(count) => count.get(),
     }
 }
