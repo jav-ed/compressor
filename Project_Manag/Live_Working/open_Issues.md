@@ -4,6 +4,7 @@ What is known to be wrong or unfinished in `compressor`. An item leaves this lis
 
 ## Code
 
+- **All codecs off still reports success.** `--no-brotli --no-gzip --no-zstd` writes nothing, exits 0 and prints `Result: FULL CACHE REUSE`. It should stop with exit status 2 and say that no codec is on; that changes the CLI contract, so it waits for the owner.
 - **Double read on a cache miss:** the file is read to hash it and again to compress it. Accepted for clarity; revisit only if a profile shows it.
 
 ## Workspace

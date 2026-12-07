@@ -14,7 +14,7 @@ set -euo pipefail
 #   4) The restored sidecars are hardlinks to the cache artifacts (same inode, nlink >= 2)
 #
 # Why:
-# - This proves the core Task 13 behavior:
+# - This proves the core cache behavior:
 #   only changed files recompress, unchanged files are restored instantly from cache.
 #
 # Inputs:
