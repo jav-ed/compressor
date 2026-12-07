@@ -15,9 +15,16 @@ pub fn parse_Zstd_Level(value: &str) -> Result<i32, String> {
 }
 
 // Keep the allowed range in the error even when the value overflows the codec's type.
-fn parse_Level<T: FromStr + Ord + Display>(value: &str, range: RangeInclusive<T>) -> Result<T, String> {
+fn parse_Level<T: FromStr + Ord + Display>(
+    value: &str,
+    range: RangeInclusive<T>,
+) -> Result<T, String> {
     match value.parse::<T>() {
         Ok(level) if range.contains(&level) => Ok(level),
-        _ => Err(format!("expected an integer in {}..={}", range.start(), range.end())),
+        _ => Err(format!(
+            "expected an integer in {}..={}",
+            range.start(),
+            range.end()
+        )),
     }
 }

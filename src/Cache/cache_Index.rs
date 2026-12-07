@@ -1,8 +1,8 @@
 #![allow(non_snake_case)]
 #![allow(non_camel_case_types)]
 
-use std::collections::HashMap;
 use std::collections::BTreeMap;
+use std::collections::HashMap;
 use std::fs;
 use std::io::Write;
 use std::path::Path;
@@ -81,8 +81,12 @@ impl cache_Index {
         let parent = index_Path
             .parent()
             .ok_or_else(|| "Index path has no parent directory".to_string())?;
-        fs::create_dir_all(parent)
-            .map_err(|error| format!("Failed to create cache directory {}: {error}", parent.display()))?;
+        fs::create_dir_all(parent).map_err(|error| {
+            format!(
+                "Failed to create cache directory {}: {error}",
+                parent.display()
+            )
+        })?;
 
         let tmp_Path = index_Path.with_extension("json.tmp");
         // Deterministic output (diff-friendly):
@@ -111,17 +115,31 @@ impl cache_Index {
         })
         .map_err(|error| format!("Failed to serialize cache index: {error}"))?;
 
-        let mut tmp_File = fs::File::create(&tmp_Path)
-            .map_err(|error| format!("Failed to create tmp index file {}: {error}", tmp_Path.display()))?;
-        tmp_File
-            .write_all(&json)
-            .map_err(|error| format!("Failed to write tmp index file {}: {error}", tmp_Path.display()))?;
-        tmp_File
-            .sync_all()
-            .map_err(|error| format!("Failed to sync tmp index file {}: {error}", tmp_Path.display()))?;
+        let mut tmp_File = fs::File::create(&tmp_Path).map_err(|error| {
+            format!(
+                "Failed to create tmp index file {}: {error}",
+                tmp_Path.display()
+            )
+        })?;
+        tmp_File.write_all(&json).map_err(|error| {
+            format!(
+                "Failed to write tmp index file {}: {error}",
+                tmp_Path.display()
+            )
+        })?;
+        tmp_File.sync_all().map_err(|error| {
+            format!(
+                "Failed to sync tmp index file {}: {error}",
+                tmp_Path.display()
+            )
+        })?;
 
-        fs::rename(&tmp_Path, index_Path)
-            .map_err(|error| format!("Failed to replace index file {}: {error}", index_Path.display()))?;
+        fs::rename(&tmp_Path, index_Path).map_err(|error| {
+            format!(
+                "Failed to replace index file {}: {error}",
+                index_Path.display()
+            )
+        })?;
         Ok(())
     }
 }

@@ -88,15 +88,21 @@ pub fn compress_File_With_Brotli(
             .map_err(|error| io::Error::other(format!("Failed to write Brotli stream: {error}")))?;
 
         // The explicit flush before finishing is part of the existing Brotli byte stream.
-        encoder.flush()
-            .map_err(|error| io::Error::other(format!("Failed to flush Brotli encoder: {error}")))?;
-        let output_File = encoder.finish()
-            .map_err(|error| io::Error::other(format!("Failed to finish Brotli encoder: {error}")))?;
-        let output_Size = output_File.metadata()
-            .map_err(|error| io::Error::other(format!("Failed to read Brotli output size: {error}")))?
+        encoder.flush().map_err(|error| {
+            io::Error::other(format!("Failed to flush Brotli encoder: {error}"))
+        })?;
+        let output_File = encoder.finish().map_err(|error| {
+            io::Error::other(format!("Failed to finish Brotli encoder: {error}"))
+        })?;
+        let output_Size = output_File
+            .metadata()
+            .map_err(|error| {
+                io::Error::other(format!("Failed to read Brotli output size: {error}"))
+            })?
             .len();
         Ok((input_Size, output_Size))
-    }).map_err(|error| sidecar_Output_Error(&output_Path, error))?;
+    })
+    .map_err(|error| sidecar_Output_Error(&output_Path, error))?;
 
     Ok(compression_Result {
         output_Path,

@@ -97,17 +97,33 @@ fn force_Recompress_Replaces_Artifact_For_The_Next_Hit() {
     }
 
     run_bin(root, &["--dir", "original", "--threads", "1", "--no-color"]);
-    let codecs = [("brotli", "Brotli", "br"), ("gzip", "Gzip", "gz"), ("zstd", "Zstd", "zst")];
+    let codecs = [
+        ("brotli", "Brotli", "br"),
+        ("gzip", "Gzip", "gz"),
+        ("zstd", "Zstd", "zst"),
+    ];
     let artifacts = codecs.map(|(codec, label, extension)| {
         let hash = load_index_hash(root, "input.txt", codec);
-        let artifact = root.join(format!("Cache/Super_Compressor/artifacts/{codec}/{hash}.{extension}"));
+        let artifact = root.join(format!(
+            "Cache/Super_Compressor/artifacts/{codec}/{hash}.{extension}"
+        ));
         let fresh_Bytes = std::fs::read(&artifact).unwrap();
         let original_Inode = std::fs::metadata(&artifact).unwrap().ino();
         std::fs::write(&artifact, b"damaged").unwrap();
         (label, extension, artifact, fresh_Bytes, original_Inode)
     });
 
-    let forced = run_bin(root, &["--dir", "forced", "--force-recompress", "--threads", "1", "--no-color"]);
+    let forced = run_bin(
+        root,
+        &[
+            "--dir",
+            "forced",
+            "--force-recompress",
+            "--threads",
+            "1",
+            "--no-color",
+        ],
+    );
     let warm = run_bin(root, &["--dir", "warm", "--threads", "1", "--no-color"]);
     for (label, extension, artifact, fresh_Bytes, original_Inode) in artifacts {
         let file_Name = format!("input.txt.{extension}");

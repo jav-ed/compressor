@@ -21,6 +21,8 @@ use std::path::Path;
 // We keep a strict folder naming convention (folders start with a big letter), while keeping
 // module identifiers in `camel_Case_With_Underline`.
 // Rust's default module discovery expects lowercase folder names, so we wire modules explicitly.
+#[path = "Observability/artifact_Report.rs"]
+mod artifact_Report;
 #[path = "Codecs/brotli_Compressor.rs"]
 mod brotli_Compressor;
 #[path = "Cache/cache_Hash.rs"]
@@ -43,8 +45,6 @@ mod cache_Summary;
 mod cli_Config;
 #[path = "File_System/file_Discovery.rs"]
 mod file_Discovery;
-#[path = "File_System/sidecar_Publication.rs"]
-mod sidecar_Publication;
 #[path = "Codecs/gzip_Compressor.rs"]
 mod gzip_Compressor;
 #[path = "Cli/level_Config.rs"]
@@ -53,8 +53,8 @@ mod level_Config;
 mod log_Styles;
 #[path = "Observability/metrics.rs"]
 mod metrics;
-#[path = "Observability/artifact_Report.rs"]
-mod artifact_Report;
+#[path = "File_System/sidecar_Publication.rs"]
+mod sidecar_Publication;
 #[path = "Cli/thread_Config.rs"]
 pub mod thread_Config;
 #[path = "Codecs/zstd_Compressor.rs"]
@@ -107,17 +107,28 @@ fn main() {
 
     let dir_Path = Path::new(&target_Dir);
     if !dir_Path.is_dir() {
-        eprintln!("ERROR: Target directory does not exist or is not a directory: {}", dir_Path.display());
+        eprintln!(
+            "ERROR: Target directory does not exist or is not a directory: {}",
+            dir_Path.display()
+        );
         std::process::exit(1);
     }
 
     // Collect all candidate files once; reuse for each codec phase.
-    let discovered_Files = file_Discovery::discover_Compressible_Files(dir_Path, &additional_Extensions).unwrap_or_else(|error| {
-        eprintln!("ERROR: {error}"); std::process::exit(1);
+    let discovered_Files =
+        file_Discovery::discover_Compressible_Files(dir_Path, &additional_Extensions)
+            .unwrap_or_else(|error| {
+                eprintln!("ERROR: {error}");
+                std::process::exit(1);
+            });
+    let report = report_Path.map(|path| {
+        artifact_Report::artifact_Report::capture(dir_Path, &discovered_Files, path).unwrap_or_else(
+            |error| {
+                eprintln!("ERROR: {error}");
+                std::process::exit(1);
+            },
+        )
     });
-    let report = report_Path.map(|path| artifact_Report::artifact_Report::capture(dir_Path, &discovered_Files, path).unwrap_or_else(|error| {
-        eprintln!("ERROR: {error}"); std::process::exit(1);
-    }));
     println!(
         "Total compressible files discovered: {}",
         discovered_Files.len()
@@ -211,14 +222,23 @@ fn main() {
     // Validate the inventory before persisting the cache index. Keep it in memory until the run succeeds.
     let report_To_Publish = report.map(|report| {
         let mut codecs = Vec::new();
-        if b_Enable_Brotli { codecs.push(("brotli", "br")); }
-        if b_Enable_Gzip { codecs.push(("gzip", "gz")); }
-        if b_Enable_Zstd { codecs.push(("zstd", "zst")); }
+        if b_Enable_Brotli {
+            codecs.push(("brotli", "br"));
+        }
+        if b_Enable_Gzip {
+            codecs.push(("gzip", "gz"));
+        }
+        if b_Enable_Zstd {
+            codecs.push(("zstd", "zst"));
+        }
         let settings = serde_json::json!({"brotli_level": brotli_Level, "brotli_lgwin": 22,
             "gzip_level": gzip_Level, "zstd_level": zstd_Level});
-        report.prepare(dir_Path, &codecs, settings).unwrap_or_else(|error| {
-            eprintln!("ERROR: {error}"); std::process::exit(1);
-        })
+        report
+            .prepare(dir_Path, &codecs, settings)
+            .unwrap_or_else(|error| {
+                eprintln!("ERROR: {error}");
+                std::process::exit(1);
+            })
     });
 
     // Mark end of run and emit a concise summary.

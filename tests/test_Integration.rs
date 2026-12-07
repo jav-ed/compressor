@@ -1,11 +1,11 @@
 #![allow(non_snake_case)]
 
 use assert_cmd::cargo::cargo_bin_cmd;
+use compressor::thread_Config::{resolve_Thread_Count, thread_Mode};
 use predicates::str::contains;
+use std::path::Path;
 use tempfile::TempDir;
 use walkdir::WalkDir;
-use std::path::Path;
-use compressor::thread_Config::{resolve_Thread_Count, thread_Mode};
 
 fn run_bin(current_dir: &Path, args: &[&str]) -> assert_cmd::assert::Assert {
     let mut cmd = cargo_bin_cmd!("compressor");
@@ -25,9 +25,14 @@ fn cli_errors_on_missing_dir_flag() {
 #[test]
 fn cli_errors_on_nonexistent_dir() {
     let tmp = TempDir::new().unwrap();
-    run_bin(tmp.path(), &["--dir", "not_real_dir", "--brotli", "--no-color"])
-        .code(1)
-        .stderr(contains("ERROR: Target directory does not exist or is not a directory: not_real_dir"));
+    run_bin(
+        tmp.path(),
+        &["--dir", "not_real_dir", "--brotli", "--no-color"],
+    )
+    .code(1)
+    .stderr(contains(
+        "ERROR: Target directory does not exist or is not a directory: not_real_dir",
+    ));
 }
 
 // 9/10. A completed report must not exist if the cache index fails after compression.
@@ -40,10 +45,22 @@ fn index_Failure_Leaves_No_Completed_Report() {
     std::fs::write(dist.join("file.txt"), "hello").unwrap();
     std::fs::create_dir_all(root.join("cache/index.json")).unwrap();
 
-    run_bin(root, &[
-        "--dir", "dist", "--cache-dir", "cache", "--report", "report.json",
-        "--no-brotli", "--no-zstd", "--threads", "1", "--no-color",
-    ])
+    run_bin(
+        root,
+        &[
+            "--dir",
+            "dist",
+            "--cache-dir",
+            "cache",
+            "--report",
+            "report.json",
+            "--no-brotli",
+            "--no-zstd",
+            "--threads",
+            "1",
+            "--no-color",
+        ],
+    )
     .code(1)
     .stderr(contains("Cache index write failed"));
 
@@ -61,17 +78,20 @@ fn cli_runs_all_codecs_parallel_and_produces_sidecars() {
         std::fs::write(file_path, format!("content_{i}")).unwrap();
     }
 
-    run_bin(root, &[
-        "--dir",
-        root.to_str().unwrap(),
-        "--brotli",
-        "--gzip",
-        "--zstd",
-        "--no-cache",
-        "--threads",
-        "8",
-        "--no-color",
-    ])
+    run_bin(
+        root,
+        &[
+            "--dir",
+            root.to_str().unwrap(),
+            "--brotli",
+            "--gzip",
+            "--zstd",
+            "--no-cache",
+            "--threads",
+            "8",
+            "--no-color",
+        ],
+    )
     .success();
 
     let mut br = 0;
@@ -104,16 +124,19 @@ fn no_color_flag_removes_ansi_sequences() {
     std::fs::create_dir_all(&dist).unwrap();
     std::fs::write(dist.join("file.txt"), "hello").unwrap();
 
-    let output = run_bin(root, &[
-        "--dir",
-        "dist",
-        "--brotli",
-        "--no-gzip",
-        "--no-zstd",
-        "--threads",
-        "2",
-        "--no-color",
-    ])
+    let output = run_bin(
+        root,
+        &[
+            "--dir",
+            "dist",
+            "--brotli",
+            "--no-gzip",
+            "--no-zstd",
+            "--threads",
+            "2",
+            "--no-color",
+        ],
+    )
     .get_output()
     .stdout
     .clone();
@@ -129,7 +152,10 @@ fn no_color_flag_removes_ansi_sequences() {
 fn test_auto_threads_does_not_exceed_files() {
     let detected = resolve_Thread_Count(&thread_Mode::Auto, 2);
     let physical_minus_one = num_cpus::get_physical().saturating_sub(1).max(1);
-    assert!((1..=2).contains(&detected), "threads should be between 1 and file count");
+    assert!(
+        (1..=2).contains(&detected),
+        "threads should be between 1 and file count"
+    );
     assert_eq!(detected, physical_minus_one.min(2));
 }
 
@@ -138,5 +164,8 @@ fn test_auto_threads_uses_physical_cores_limit() {
     let detected = resolve_Thread_Count(&thread_Mode::Auto, 50);
     let physical = num_cpus::get_physical().max(1);
     let expected = physical.saturating_sub(1).clamp(1, 50);
-    assert_eq!(detected, expected, "auto threads should be capped by physical cores - 1");
+    assert_eq!(
+        detected, expected,
+        "auto threads should be capped by physical cores - 1"
+    );
 }

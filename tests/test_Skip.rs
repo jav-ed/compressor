@@ -2,8 +2,8 @@
 
 use assert_cmd::cargo::cargo_bin_cmd;
 use predicates::str::contains;
-use tempfile::TempDir;
 use std::path::Path;
+use tempfile::TempDir;
 
 fn run_bin(current_dir: &Path, args: &[&str]) -> assert_cmd::assert::Assert {
     let mut cmd = cargo_bin_cmd!("compressor");
@@ -21,16 +21,14 @@ fn assert_existing_sidecar_fails(codec_flag: &str, sidecar_ext: &str) {
     std::fs::write(&input, "console.log('hello');").unwrap();
     std::fs::write(&sidecar, "existing").unwrap();
 
-    run_bin(tmp.path(), &[
-        "--dir",
-        "dist",
-        codec_flag,
-        "--threads",
-        "2",
-        "--no-color",
-    ])
+    run_bin(
+        tmp.path(),
+        &["--dir", "dist", codec_flag, "--threads", "2", "--no-color"],
+    )
     .failure()
-    .stderr(contains("Destination sidecar already exists (invariant violation)"));
+    .stderr(contains(
+        "Destination sidecar already exists (invariant violation)",
+    ));
     assert_eq!(std::fs::read(&sidecar).unwrap(), b"existing");
 }
 

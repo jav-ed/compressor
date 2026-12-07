@@ -24,16 +24,19 @@ fn brotli_matches_golden() {
     let manifest_dir = Path::new(env!("CARGO_MANIFEST_DIR"));
     std::fs::copy(manifest_dir.join("tests/golden/input_file_1.txt"), &input).unwrap();
 
-    run_bin(tmp.path(), &[
-        "--dir",
-        "dist",
-        "--brotli",
-        "--no-gzip",
-        "--no-zstd",
-        "--threads",
-        "2",
-        "--no-color",
-    ])
+    run_bin(
+        tmp.path(),
+        &[
+            "--dir",
+            "dist",
+            "--brotli",
+            "--no-gzip",
+            "--no-zstd",
+            "--threads",
+            "2",
+            "--no-color",
+        ],
+    )
     .success();
 
     let produced = std::fs::read(input.with_extension("txt.br")).unwrap();
@@ -48,10 +51,16 @@ fn brotli_Final_Write_Failure_Leaves_No_Sidecar() {
     let input_Path = temp_Dir.path().join("input_file_1.txt");
     let output_Path = input_Path.with_extension("txt.br");
     std::fs::write(&input_Path, include_bytes!("golden/input_file_1.txt")).unwrap();
-    let byte_Limit = libc::rlim_t::try_from(include_bytes!("golden/input_file_1.txt.br").len() - 1).unwrap();
+    let byte_Limit =
+        libc::rlim_t::try_from(include_bytes!("golden/input_file_1.txt.br").len() - 1).unwrap();
     let mut command = Command::new(env!("CARGO_BIN_EXE_compressor"));
     command.arg("--dir").arg(temp_Dir.path()).args([
-        "--no-cache", "--no-gzip", "--no-zstd", "--threads", "1", "--no-color",
+        "--no-cache",
+        "--no-gzip",
+        "--no-zstd",
+        "--threads",
+        "1",
+        "--no-color",
     ]);
 
     // Apply the OS failure to the CLI child only. Ignore SIGXFSZ so the encoder sees the write error.
@@ -60,7 +69,10 @@ fn brotli_Final_Write_Failure_Leaves_No_Sidecar() {
             if libc::signal(libc::SIGXFSZ, libc::SIG_IGN) == libc::SIG_ERR {
                 return Err(io::Error::last_os_error());
             }
-            let limit = libc::rlimit { rlim_cur: byte_Limit, rlim_max: byte_Limit };
+            let limit = libc::rlimit {
+                rlim_cur: byte_Limit,
+                rlim_max: byte_Limit,
+            };
             if libc::setrlimit(libc::RLIMIT_FSIZE, &limit) != 0 {
                 return Err(io::Error::last_os_error());
             }
@@ -71,7 +83,10 @@ fn brotli_Final_Write_Failure_Leaves_No_Sidecar() {
     let result = command.output().unwrap();
     let stderr = String::from_utf8_lossy(&result.stderr);
     assert_eq!(result.status.code(), Some(1), "{stderr}");
-    assert!(stderr.contains("Failed to finish Brotli encoder"), "{stderr}");
+    assert!(
+        stderr.contains("Failed to finish Brotli encoder"),
+        "{stderr}"
+    );
     assert!(stderr.contains(output_Path.to_str().unwrap()), "{stderr}");
     assert_eq!(std::fs::read_dir(temp_Dir.path()).unwrap().count(), 1);
 }

@@ -55,6 +55,9 @@ pub fn format_File_Result(
         )
     } else {
         let msg = message.unwrap_or("");
-        format!("{:<12} {:<6} {:<55} {}", label, status_Styled, input_Str, msg)
+        format!(
+            "{:<12} {:<6} {:<55} {}",
+            label, status_Styled, input_Str, msg
+        )
     }
 }
