@@ -1,57 +1,59 @@
-# build output
-dist/
-.output/
+# doc-start folders at the repository root: third-party clones and disposable agent output. Root only, so a
+# nested folder of the same name (a tool's own Scratch/ in the code) stays tracked.
+/Repos/
+/Scratch/
 
-# dependencies
+# Secrets: local environment files. The documented example stays tracked (the re-include comes after its rule).
+.env
+.env.*
+!.env.example
+
+# Files a script rebuilds from tracked sources, wherever the folder sits.
+Generated/
+
+# Python: byte-code and tool caches, virtual environments, package metadata.
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+*.egg-info/
+
+# Rust (Cargo) and Maven build output.
+target/
+
+# Node packages.
 node_modules/
 
-# logs
-npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
-pnpm-debug.log*
+# Agent tools: per-machine working folders, and the program the impeccable skill downloads into its skill folder.
+.impeccable/
+.playwright*
+.hyperframes/
+**/skills/impeccable/scripts/bin/
 
-
-# environment variables
-.env
-.env.production
-
-# macOS-specific files
+# Operating-system and editor leftovers.
 .DS_Store
+Thumbs.db
+*.swp
+*~
 
-package-lock.json
-pnpm-lock.yaml
+# ---- This project ----
 
-
-.astro
-
-# rust build artifacts and scratch dist copies
-target/
+# A copied static site build used as the local test target, and its scratch copies.
+/dist/
 **/dist_*/
 
-# compressor cache (project-local, safe to delete)
-# NOTE: leading slash is intentional so we do not ignore `src/Cache/` (source code folder).
+# Compressor cache (project-local, safe to delete). Leading slash: `src/Cache/` is source code.
 /Cache/
 
-# compressed sidecars (allow fixtures/golden for tests)
+# Compressed sidecars, except the test fixtures and golden files that the tests compare against.
 *.br
 *.gz
 *.zst
 !tests/fixtures/**/*.*
 !tests/golden/**/*.*
 
-# build webpage: 
-# pnpm astro build
-# pnpm astro preview
-dist
-
-stats.html
-
-fast*
-Trial*
-
-# no npm lock file
-package-lock.json
-
-# build bundler viewer
-.sonda
+# Local notes and trials.
+/fast*
+/Trial*

@@ -1,0 +1,50 @@
+# Architecture: Code map
+
+The source of `compressor` is about 2,600 lines of Rust in five folders, each with one job. `main.rs` is the only entry point and reads top to bottom as the run itself.
+
+## One run
+
+1. **Resolve the flags** (`Cli/`): codec switches, levels, threads, cache flags. Exit at once on a missing `--dir` or a non-Linux system.
+2. **Discover** (`File_System/`): walk `--dir`, keep the ten web extensions plus any `--include-extension`, sorted.
+3. **Fingerprint for the report** (`Observability/artifact_Report.rs`), only with `--report`.
+4. **One phase per codec**, Brotli, then gzip, then Zstandard. With the cache on, each phase (`Cache/cache_Phase_*.rs`) splits the files into hits and misses, restores the hits as hardlinks, compresses the misses in a Rayon pool (`Codecs/`) and stores them in the cache. With the cache off, the codec module compresses everything.
+5. **Write the cache index** atomically (`Cache/cache_Index.rs`).
+6. **Print the summary** (`Observability/metrics.rs`, `Cache/cache_Summary.rs`) and **finish the report**.
+
+## Folders
+
+| Folder | Module | Owns |
+| --- | --- | --- |
+| `Cli/` | `cli_Config.rs` | Every flag (clap derive) and the rules that resolve positive and negative flags. |
+| | `level_Config.rs` | Level ranges and their defaults. |
+| | `thread_Config.rs` | `--threads auto` and the worker count. |
+| `File_System/` | `file_Discovery.rs` | Which files are inputs, extension validation, text or binary for Brotli. |
+| `Codecs/` | `brotli_Compressor.rs`, `gzip_Compressor.rs`, `zstd_Compressor.rs` | One codec each: the FFI call, writing the sidecar, refusing an existing one. |
+| `Cache/` | `cache_Manager.rs` | Cache paths, hardlink restore and store, the EXDEV rule. |
+| | `cache_Hash.rs` | The BLAKE3 key of content plus settings. |
+| | `cache_Index.rs` | `index.json`: load, tolerate corruption, atomic write. |
+| | `cache_Phase_Brotli.rs`, `_Gzip`, `_Zstd` | Hit and miss handling for one codec. |
+| | `cache_Summary.rs` | Hit and miss counts. |
+| `Observability/` | `log_Styles.rs` | Colours and aligned log lines. |
+| | `metrics.rs` | Sizes, ratios and times per codec. |
+| | `artifact_Report.rs` | The JSON report of `--report`. |
+
+`lib.rs` exposes the modules the integration tests import.
+
+## Module wiring
+
+Source folders start with a capital letter (the house naming rule), but Rust looks for lowercase module folders. So `main.rs` and `lib.rs` name every file with `#[path = "Folder/file.rs"] mod file;`, and module names stay flat (`crate::cache_Manager`). A new file needs a line in both. Why: [Source folder structure](../Decisions/src_Folder_Structure.md).
+
+## Tests
+
+`cargo test` runs:
+
+| File | Covers |
+| --- | --- |
+| `test_Brotli.rs`, `test_Gzip.rs`, `test_Zstd.rs` | Output byte-identical to the golden files in `tests/golden/`. |
+| `test_Levels.rs`, `test_Skip.rs` | Level handling, and existing sidecars are refused. |
+| `test_File_Discovery.rs` | Extensions, hidden files, `--include-extension`. |
+| `test_Cache.rs` | Hardlink hits, invalidation on content and settings, healing. |
+| `test_Metrics.rs`, `test_Integration.rs` | The summary, and the CLI end to end. |
+
+The manual runbook against a real site build is in [Setup](../Setup/linker_Setup.md).
