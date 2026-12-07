@@ -36,6 +36,18 @@ Byte sizes of the original and its three sidecars, read with `stat -c%s` from th
 
 The public docs site (`Compressor_Docs`) shows this table and the result above on its landing page; a new measurement updates both.
 
+## Five runs, desktop in use
+
+Repeated the same day at 16:45 with the release binary of commit `3363f60` (identical output bytes), five cold and five warm runs, nothing else heavy running. The docs site shows the medians: **1.65 s cold, 13 ms warm**.
+
+| Run | Load | Cold | Warm | Brotli phase |
+| --- | --- | --- | --- | --- |
+| 1 | 1.55 | 1.66 s | 12 ms | 1,259 ms |
+| 2 | 1.67 | 1.64 s | 13 ms | 1,244 ms |
+| 3 | 1.67 | 1.63 s | 13 ms | 1,249 ms |
+| 4 | 1.67 | 1.65 s | 13 ms | 1,257 ms |
+| 5 | 2.10 | 1.65 s | 16 ms | 1,257 ms |
+
 ## The same run under load
 
 Repeated the same day with the release binary of commit `e60d0d4` (identical output bytes), five times each, while two Codex workers ran on the same machine. Load average (1 minute) before each run, wall time, and the Brotli phase of the cold run:
