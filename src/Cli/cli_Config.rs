@@ -92,7 +92,7 @@ struct cli_Args {
     #[arg(long = "cache-dir", value_name = "PATH")]
     cache_Dir: Option<PathBuf>,
 
-    /// Ignore cache and recompress everything (still refreshes cache if enabled)
+    /// Compress every selected file again and replace its cached copies (old builds keep theirs)
     #[arg(long = "force-recompress", default_value_t = false)]
     b_Force_Recompress: bool,
 

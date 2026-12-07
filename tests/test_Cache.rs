@@ -86,6 +86,47 @@ fn cache_hit_restores_artifact_hardlink() {
     assert!(artifact_meta.nlink() >= 2, "expected link count >= 2");
 }
 
+// 9/10. A forced repair must replace the cache inode and supply fresh bytes on the next hit.
+#[test]
+fn force_Recompress_Replaces_Artifact_For_The_Next_Hit() {
+    let temp_Dir = TempDir::new().unwrap();
+    let root = temp_Dir.path();
+    for build in ["original", "forced", "warm"] {
+        std::fs::create_dir(root.join(build)).unwrap();
+        std::fs::write(root.join(build).join("input.txt"), "hello cache").unwrap();
+    }
+
+    run_bin(root, &["--dir", "original", "--threads", "1", "--no-color"]);
+    let codecs = [("brotli", "Brotli", "br"), ("gzip", "Gzip", "gz"), ("zstd", "Zstd", "zst")];
+    let artifacts = codecs.map(|(codec, label, extension)| {
+        let hash = load_index_hash(root, "input.txt", codec);
+        let artifact = root.join(format!("Cache/Super_Compressor/artifacts/{codec}/{hash}.{extension}"));
+        let fresh_Bytes = std::fs::read(&artifact).unwrap();
+        let original_Inode = std::fs::metadata(&artifact).unwrap().ino();
+        std::fs::write(&artifact, b"damaged").unwrap();
+        (label, extension, artifact, fresh_Bytes, original_Inode)
+    });
+
+    let forced = run_bin(root, &["--dir", "forced", "--force-recompress", "--threads", "1", "--no-color"]);
+    let warm = run_bin(root, &["--dir", "warm", "--threads", "1", "--no-color"]);
+    for (label, extension, artifact, fresh_Bytes, original_Inode) in artifacts {
+        let file_Name = format!("input.txt.{extension}");
+        let original = root.join("original").join(&file_Name);
+        let repaired_Inode = std::fs::metadata(&artifact).unwrap().ino();
+        assert!(String::from_utf8_lossy(&forced).contains(&format!("[{label}] CACHE_MISS")));
+        assert!(String::from_utf8_lossy(&warm).contains(&format!("[{label}] CACHE_HIT")));
+        assert_eq!(std::fs::metadata(&original).unwrap().ino(), original_Inode);
+        assert_ne!(repaired_Inode, original_Inode);
+        assert_eq!(std::fs::read(&original).unwrap(), b"damaged");
+        assert_eq!(std::fs::read(&artifact).unwrap(), fresh_Bytes);
+        for build in ["forced", "warm"] {
+            let sidecar = root.join(build).join(&file_Name);
+            assert_eq!(std::fs::read(&sidecar).unwrap(), fresh_Bytes);
+            assert_eq!(std::fs::metadata(sidecar).unwrap().ino(), repaired_Inode);
+        }
+    }
+}
+
 #[test]
 fn cache_invalidation_on_file_change() {
     let tmp = TempDir::new().unwrap();
