@@ -11,7 +11,7 @@ set -euo pipefail
 #   2) a chosen sidecar in dist/ is a hardlink to the cache artifact (same inode, nlink >= 2)
 #
 # Why:
-# - This proves the Task 13 “fast path” works on a real project:
+# - This proves the cache fast path works on a real project:
 #   build wipes dist/ → compressor restores compressed artifacts instantly via hardlinks.
 #
 # Inputs:

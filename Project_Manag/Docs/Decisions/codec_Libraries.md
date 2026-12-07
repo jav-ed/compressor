@@ -15,7 +15,7 @@
 - **Zstandard uses libzstd 1.6.0** through `zstd-sys` 2.2.0. The comparison with libzstd 1.5.7 matched all 274 sidecars across the same corpora. The new binding no longer needs bindgen in the default build.
 - **Brotli stays on the C 0.6.0 encoder** bundled by `brotli-sys` 0.3.2 and used through `brotli2` 0.3.2. The CLI only encodes. The remaining RustSec advisory concerns the decoder. [RUSTSEC-2021-0131](https://rustsec.org/advisories/RUSTSEC-2021-0131.html)
 
-The C Brotli 1.2.1 trial kept the same wrapper and settings. The checked-in golden matched, but 71 of 174 sidecars changed, including 42 of 54 from the website build at level 11. Moving to a newer encoder needs wider golden coverage and a cache-key revision so existing caches cannot restore sidecars from the previous encoder.
+The C Brotli 1.2.1 trial kept the same wrapper and settings. The checked-in golden matched, but 71 of 174 sidecars changed, including 42 of 54 from the website build at level 11. Moving to a newer encoder needs wider golden coverage and a cache-key revision so existing caches cannot restore sidecars from the previous encoder. The new encoder brings no size gain worth that: on the 42 changed website sidecars, 17 got smaller and 17 bigger, 72 bytes less in total out of 357 KB (0.02 %). The reason to move one day is upkeep, not size: `brotli2` and `brotli-sys` have had no release since 2017.
 
 ## Revisit when
 
