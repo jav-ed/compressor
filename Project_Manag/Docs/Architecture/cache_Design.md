@@ -19,7 +19,7 @@ Cache/Super_Compressor/
 
 ## The key
 
-`cache_Hash.rs` hashes with BLAKE3: a schema version (`v1`), the codec name, the codec's settings (level; for Brotli also the window and text or generic mode) and the file's bytes, with separator bytes between them. Any change to content, level or mode gives a new hash; raising the schema version invalidates every entry at once.
+`cache_Hash.rs` hashes the schema version (`v1`), codec name, codec settings and input bytes with BLAKE3. Brotli includes its window, text or generic mode, and an encoder revision. The revision `brotlic-0.8.4-c-1.2.1` makes cached Brotli sidecars from the previous encoder miss. Gzip and Zstandard keep their existing cache keys. Bumping the schema version invalidates every codec's cache.
 
 ## A run, per codec
 

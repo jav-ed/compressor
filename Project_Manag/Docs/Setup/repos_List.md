@@ -11,6 +11,6 @@ The third-party repositories worth a shallow clone into the gitignored `/Repos/`
 - **zstd**: the reference Zstandard library: levels, window and long mode.
   - URL: https://github.com/facebook/zstd
   - Clone: `git clone --depth 1 https://github.com/facebook/zstd Repos/zstd`
-- **brotli2-rs**: the lightly maintained Rust binding this tool uses for Brotli; read it before forking or replacing it.
-  - URL: https://github.com/alexcrichton/brotli2-rs
-  - Clone: `git clone --depth 1 https://github.com/alexcrichton/brotli2-rs Repos/brotli2-rs`
+- **brotlic**: the Rust binding this tool uses for Google's Brotli encoder.
+  - URL: https://github.com/stefan-zander/brotlic
+  - Clone: `git clone --depth 1 https://github.com/stefan-zander/brotlic Repos/brotlic`

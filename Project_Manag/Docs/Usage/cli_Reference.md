@@ -49,6 +49,8 @@ A value outside the range stops the run before anything is read, with exit statu
 - `--force-recompress`: recompresses all selected files for enabled codecs. With caching enabled, it atomically replaces each cached artifact with the fresh result. Sidecars from earlier builds keep their original inode and bytes.
 - `--allow-copy-fallback`: when a hardlink fails, copy the file instead. Off by default, and only for an environment where the filesystem rule cannot be met.
 
+After upgrading to the C Brotli 1.2.1 encoder, the first run rebuilds Brotli sidecars in an existing cache. Gzip and Zstandard can still use their cached sidecars.
+
 Where the cache lives by default and how it decides a hit: [Cache design](../Architecture/cache_Design.md).
 
 ## Help and version

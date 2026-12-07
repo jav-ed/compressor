@@ -9,8 +9,8 @@ use std::path::{Path, PathBuf};
 use crate::log_Styles;
 use crate::metrics::compression_Result;
 use crate::sidecar_Publication::{check_Sidecar_Destination, publish_File, sidecar_Output_Error};
-use brotli2::write::BrotliEncoder;
-use brotli2::{CompressMode, CompressParams};
+use brotlic::encode::CompressorWriter;
+use brotlic::{BrotliEncoderOptions, CompressionMode, Quality, WindowSize};
 use rayon::prelude::*;
 
 // Configuration for Brotli compression. Defaults favor maximum compression for offline pre-compress.
@@ -52,7 +52,7 @@ pub fn should_Compress_With_Brotli(input_Path: &Path) -> bool {
     )
 }
 
-// Compress a single file into a .br sidecar using libbrotli (via brotli2 bindings).
+// Compress a single file into a .br sidecar using Google's encoder via brotlic.
 pub fn compress_File_With_Brotli(
     input_Path: &Path,
     config: &brotli_Config,
@@ -73,17 +73,45 @@ pub fn compress_File_With_Brotli(
             input_Path.display()
         )
     })?;
-    let mut params = CompressParams::new();
-    params.quality(config.quality_Level);
-    params.lgwin(config.lgwin_Value);
-    params.mode(if uses_Text_Mode(input_Path, config) {
-        CompressMode::Text
+    let quality = u8::try_from(config.quality_Level)
+        .ok()
+        .and_then(|value| Quality::new(value).ok())
+        .ok_or_else(|| {
+            format!(
+                "Invalid Brotli quality {} for {}. Expected 0 to 11.",
+                config.quality_Level,
+                output_Path.display()
+            )
+        })?;
+    let window = u8::try_from(config.lgwin_Value)
+        .ok()
+        .and_then(|value| WindowSize::new(value).ok())
+        .ok_or_else(|| {
+            format!(
+                "Invalid Brotli window {} for {}. Expected 10 to 24.",
+                config.lgwin_Value,
+                output_Path.display()
+            )
+        })?;
+    let mode = if uses_Text_Mode(input_Path, config) {
+        CompressionMode::Text
     } else {
-        CompressMode::Generic
-    });
+        CompressionMode::Generic
+    };
+    let encoder = BrotliEncoderOptions::new()
+        .quality(quality)
+        .window_size(window)
+        .mode(mode)
+        .build()
+        .map_err(|error| {
+            format!(
+                "Failed to configure Brotli encoder for {}: {error}",
+                output_Path.display()
+            )
+        })?;
 
     let (input_Size, output_Size) = publish_File(&output_Path, |output_File| {
-        let mut encoder = BrotliEncoder::from_params(output_File, &params);
+        let mut encoder = CompressorWriter::with_encoder(encoder, output_File);
         let input_Size = io::copy(&mut input_File, &mut encoder)
             .map_err(|error| io::Error::other(format!("Failed to write Brotli stream: {error}")))?;
 
@@ -91,8 +119,11 @@ pub fn compress_File_With_Brotli(
         encoder.flush().map_err(|error| {
             io::Error::other(format!("Failed to flush Brotli encoder: {error}"))
         })?;
-        let output_File = encoder.finish().map_err(|error| {
-            io::Error::other(format!("Failed to finish Brotli encoder: {error}"))
+        let output_File = encoder.into_inner().map_err(|error| {
+            io::Error::other(format!(
+                "Failed to finish Brotli encoder: {}",
+                error.into_error()
+            ))
         })?;
         let output_Size = output_File
             .metadata()

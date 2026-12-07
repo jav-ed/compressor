@@ -15,14 +15,21 @@ fn run_bin(current_dir: &Path, args: &[&str]) -> assert_cmd::assert::Assert {
     cmd.assert()
 }
 
+// The HTML output distinguishes the encoder versions. The Wasm fixture uses generic mode.
 #[test]
 fn brotli_matches_golden() {
     let tmp = TempDir::new().unwrap();
     let dist = tmp.path().join("dist");
     std::fs::create_dir_all(&dist).unwrap();
-    let input = dist.join("input_file_1.txt");
-    let manifest_dir = Path::new(env!("CARGO_MANIFEST_DIR"));
-    std::fs::copy(manifest_dir.join("tests/golden/input_file_1.txt"), &input).unwrap();
+    let golden_Dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/golden");
+    let fixtures = [
+        "input_file_1.txt",
+        "encoder_Revision.html",
+        "binary_Asset.wasm",
+    ];
+    for file in fixtures {
+        std::fs::copy(golden_Dir.join(file), dist.join(file)).unwrap();
+    }
 
     run_bin(
         tmp.path(),
@@ -32,6 +39,7 @@ fn brotli_matches_golden() {
             "--brotli",
             "--no-gzip",
             "--no-zstd",
+            "--no-cache",
             "--threads",
             "2",
             "--no-color",
@@ -39,9 +47,12 @@ fn brotli_matches_golden() {
     )
     .success();
 
-    let produced = std::fs::read(input.with_extension("txt.br")).unwrap();
-    let golden = std::fs::read(manifest_dir.join("tests/golden/input_file_1.txt.br")).unwrap();
-    assert_eq!(produced, golden);
+    for file in fixtures {
+        let sidecar = format!("{file}.br");
+        let produced = std::fs::read(dist.join(&sidecar)).unwrap();
+        let golden = std::fs::read(golden_Dir.join(&sidecar)).unwrap();
+        assert_eq!(produced, golden, "{sidecar}");
+    }
 }
 
 // 9/10. The encoder can flush successfully and then fail when writing the stream ending.

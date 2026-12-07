@@ -247,7 +247,7 @@ fn cache_invalidation_on_level_change() {
 
 #[test]
 fn wasm_cache_restores_all_codecs_and_separates_brotli_modes() {
-    use std::io::Read;
+    use std::io::{BufReader, Read};
 
     let tmp = TempDir::new().unwrap();
     let root = tmp.path();
@@ -298,7 +298,7 @@ fn wasm_cache_restores_all_codecs_and_separates_brotli_modes() {
     }
     let file = std::fs::File::open(dist.join("codec.wasm.br")).unwrap();
     let mut decoded = Vec::new();
-    brotli2::read::BrotliDecoder::new(file)
+    brotlic::decode::DecompressorReader::new(BufReader::new(file))
         .read_to_end(&mut decoded)
         .unwrap();
     assert_eq!(decoded, original);

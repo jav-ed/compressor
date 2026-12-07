@@ -8,7 +8,7 @@ For every selected file it writes up to three sidecars next to the original, one
 
 | Codec | Sidecar | Library | Default level |
 | --- | --- | --- | --- |
-| Brotli | `app.js.br` | libbrotli (through the `brotli2` crate) | 11 (of 0 to 11) |
+| Brotli | `app.js.br` | libbrotli (through the `brotlic` crate) | 11 (of 0 to 11) |
 | gzip | `app.js.gz` | libdeflate (through `libdeflate-sys`) | 12 (of 1 to 12) |
 | Zstandard | `app.js.zst` | libzstd (through `zstd-sys`) | 19 (of 1 to 22) |
 
