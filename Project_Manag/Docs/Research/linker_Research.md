@@ -4,4 +4,4 @@ Quick external lookups gathered for context: codec documentation, server support
 
 ## Docs
 
-- (None yet. Add `[Short label](topic.md): what it answers` when a lookup is worth keeping.)
+- [Demo run on a real site build](demo_Run.md): one cold and one warm run on a 54-file Astro build (2026-12-07, javPc): sizes and ratios per codec, wall times, and the exact commands. The source of the numbers in the README.

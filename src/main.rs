@@ -33,6 +33,8 @@ mod cache_Manager;
 mod cache_Phase_Brotli;
 #[path = "Cache/cache_Phase_Gzip.rs"]
 mod cache_Phase_Gzip;
+#[path = "Cache/cache_Phase_Input.rs"]
+mod cache_Phase_Input;
 #[path = "Cache/cache_Phase_Zstd.rs"]
 mod cache_Phase_Zstd;
 #[path = "Cache/cache_Summary.rs"]
@@ -81,7 +83,7 @@ fn main() {
 
     println!("----------------------------------------");
     println!("compressor started");
-    println!("Target Directory : {}", &target_Dir);
+    println!("Target Directory : {}", target_Dir);
     println!("Enable Brotli    : {}", b_Enable_Brotli);
     println!("Enable Gzip      : {}", b_Enable_Gzip);
     println!("Enable Zstd      : {}", b_Enable_Zstd);
@@ -143,10 +145,6 @@ fn main() {
         println!("[Threads] Manual thread count: {}", resolved_Threads);
     }
 
-    let normalized_Brotli_Level = level_Config::normalize_Brotli_Level(brotli_Level);
-    let normalized_Gzip_Level = level_Config::normalize_Gzip_Level(gzip_Level);
-    let normalized_Zstd_Level = level_Config::normalize_Zstd_Level(zstd_Level);
-
     // Nested client outputs pass an explicit persistent cache outside `dist`; ordinary static
     // builds retain the repository-local path derived from `--dir`.
     let cache_Paths_Instance = if b_Enable_Cache {
@@ -167,22 +165,24 @@ fn main() {
     };
 
     // Hardlink restores/stores are IO-bound; keep concurrency bounded to avoid disk thrash.
-    let io_Threads = resolved_Threads.min(4).max(1);
+    let phase_Input = cache_Phase_Input::cache_Phase_Input {
+        dir_Path,
+        discovered_Files: &discovered_Files,
+        resolved_Threads,
+        io_Threads: resolved_Threads.clamp(1, 4),
+        b_Enable_Cache,
+        b_Force_Recompress,
+        b_Allow_Copy_Fallback,
+        cache_Paths_Instance: cache_Paths_Instance.as_ref(),
+        metrics_Instance: &metrics_Instance,
+    };
     let mut cache_Summary_Instance = cache_Summary::cache_Summary::default();
 
     if b_Enable_Brotli {
         cache_Phase_Brotli::run_Brotli_Phase(
-            dir_Path,
-            &discovered_Files,
-            resolved_Threads,
-            io_Threads,
-            normalized_Brotli_Level,
-            b_Enable_Cache,
-            b_Force_Recompress,
-            b_Allow_Copy_Fallback,
+            &phase_Input,
+            brotli_Level,
             &mut cache_Index_Instance,
-            cache_Paths_Instance.as_ref(),
-            &metrics_Instance,
             &mut cache_Summary_Instance,
         );
     } else {
@@ -191,17 +191,9 @@ fn main() {
 
     if b_Enable_Gzip {
         cache_Phase_Gzip::run_Gzip_Phase(
-            dir_Path,
-            &discovered_Files,
-            resolved_Threads,
-            io_Threads,
-            normalized_Gzip_Level,
-            b_Enable_Cache,
-            b_Force_Recompress,
-            b_Allow_Copy_Fallback,
+            &phase_Input,
+            gzip_Level,
             &mut cache_Index_Instance,
-            cache_Paths_Instance.as_ref(),
-            &metrics_Instance,
             &mut cache_Summary_Instance,
         );
     } else {
@@ -210,17 +202,9 @@ fn main() {
 
     if b_Enable_Zstd {
         cache_Phase_Zstd::run_Zstd_Phase(
-            dir_Path,
-            &discovered_Files,
-            resolved_Threads,
-            io_Threads,
-            normalized_Zstd_Level,
-            b_Enable_Cache,
-            b_Force_Recompress,
-            b_Allow_Copy_Fallback,
+            &phase_Input,
+            zstd_Level,
             &mut cache_Index_Instance,
-            cache_Paths_Instance.as_ref(),
-            &metrics_Instance,
             &mut cache_Summary_Instance,
         );
     } else {
@@ -232,8 +216,8 @@ fn main() {
         if b_Enable_Brotli { codecs.push(("brotli", "br")); }
         if b_Enable_Gzip { codecs.push(("gzip", "gz")); }
         if b_Enable_Zstd { codecs.push(("zstd", "zst")); }
-        let settings = serde_json::json!({"brotli_level": normalized_Brotli_Level, "brotli_lgwin": 22,
-            "gzip_level": normalized_Gzip_Level, "zstd_level": normalized_Zstd_Level});
+        let settings = serde_json::json!({"brotli_level": brotli_Level, "brotli_lgwin": 22,
+            "gzip_level": gzip_Level, "zstd_level": zstd_Level});
         report.finish(dir_Path, &codecs, settings).unwrap_or_else(|error| {
             eprintln!("ERROR: {error}"); std::process::exit(1);
         });
@@ -244,7 +228,7 @@ fn main() {
     println!("{}", metrics_Instance.summary());
     println!(
         "Levels:\n  Brotli: {}\n  Gzip:   {}\n  Zstd:   {}",
-        normalized_Brotli_Level, normalized_Gzip_Level, normalized_Zstd_Level
+        brotli_Level, gzip_Level, zstd_Level
     );
 
     if b_Enable_Cache {

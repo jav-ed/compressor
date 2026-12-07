@@ -229,13 +229,11 @@ fn ratio(input: u64, output: u64) -> String {
 fn format_number(value: u64) -> String {
     let s = value.to_string();
     let mut out = String::new();
-    let mut count = 0;
-    for ch in s.chars().rev() {
+    for (count, ch) in s.chars().rev().enumerate() {
         if count != 0 && count % 3 == 0 {
             out.push(',');
         }
         out.push(ch);
-        count += 1;
     }
     out.chars().rev().collect()
 }

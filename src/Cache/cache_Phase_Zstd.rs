@@ -3,7 +3,7 @@
 
 use std::collections::HashMap;
 use std::fs;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::time::Instant;
 
 use rayon::prelude::*;
@@ -11,33 +11,38 @@ use rayon::prelude::*;
 use crate::cache_Hash;
 use crate::cache_Index;
 use crate::cache_Manager;
+use crate::cache_Phase_Input::cache_Phase_Input;
 use crate::cache_Summary::cache_Summary;
 use crate::log_Styles;
-use crate::metrics;
 use crate::zstd_Compressor;
 
 pub fn run_Zstd_Phase(
-    dir_Path: &Path,
-    discovered_Files: &[PathBuf],
-    resolved_Threads: usize,
-    io_Threads: usize,
-    normalized_Zstd_Level: i32,
-    b_Enable_Cache: bool,
-    b_Force_Recompress: bool,
-    b_Allow_Copy_Fallback: bool,
+    phase_Input: &cache_Phase_Input<'_>,
+    zstd_Level: i32,
     cache_Index_Instance: &mut cache_Index::cache_Index,
-    cache_Paths_Instance: Option<&cache_Manager::cache_Paths>,
-    metrics_Instance: &metrics::compression_Metrics,
     cache_Summary_Instance: &mut cache_Summary,
 ) {
+    let cache_Phase_Input {
+        dir_Path,
+        discovered_Files,
+        resolved_Threads,
+        io_Threads,
+        b_Enable_Cache,
+        b_Force_Recompress,
+        b_Allow_Copy_Fallback,
+        cache_Paths_Instance,
+        metrics_Instance,
+    } = *phase_Input;
+
     println!(
         "[Zstd] Starting parallel compression with {} worker threads (Level: {})",
-        resolved_Threads, normalized_Zstd_Level
+        resolved_Threads, zstd_Level
     );
 
     let phase_Start = Instant::now();
-    let mut zstd_Config_Instance = zstd_Compressor::zstd_Config::default();
-    zstd_Config_Instance.compression_Level = normalized_Zstd_Level;
+    let zstd_Config_Instance = zstd_Compressor::zstd_Config {
+        compression_Level: zstd_Level,
+    };
 
     let mut zstd_Hit_Items: Vec<(PathBuf, PathBuf, u64, u64)> = Vec::new();
     let mut zstd_Miss_Files: Vec<PathBuf> = Vec::new();

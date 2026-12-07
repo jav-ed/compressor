@@ -2,6 +2,12 @@
 name = "compressor"
 version = "0.1.0"
 edition = "2021"
+rust-version = "1.99.1"
+description = "Precompress static build files into Brotli, gzip, and Zstandard sidecars on Linux"
+license-file = "LICENSE"
+readme = "README.md"
+keywords = ["compression", "brotli", "gzip", "zstd", "static-assets"]
+categories = ["command-line-utilities", "compression"]
 
 [lints.rust]
 non_snake_case = "allow"

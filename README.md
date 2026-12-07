@@ -1,0 +1,111 @@
+> [!NOTE]
+> **Built for my own pipelines.** `compressor` runs in the deploys of my websites every day, but commands, output and behavior change whenever those pipelines need it, and there is no promise that I keep working on this repository. If it inshallah turns out useful to you, go ahead, at your own risk.
+
+# compressor
+
+A Linux command-line tool that precompresses a static build. Next to every text file of `dist/` it writes a Brotli `.br`, a gzip `.gz` and a Zstandard `.zst` file, at the strongest levels, so your server sends compressed files without compressing anything at request time. A cache keyed on content and settings brings unchanged files back as hardlinks, so a rebuilt site is compressed again in milliseconds.
+
+The documentation site is built from a separate repository and will inshallah follow soon. This repository stays the source of truth for what the tool does.
+
+---
+
+## Why it exists
+
+A static site is built once and read many times, so every byte saved at build time is saved for every visitor. Servers that compress on the fly have to pick fast, weaker settings, because they compress while the visitor waits. A build step can afford Brotli at level 11.
+
+But build tools delete `dist/` on every run, and Brotli at level 11 is slow. Compressing the whole site again for every one-line change wastes most of the pipeline's time. So the tool keeps every file it has compressed, keyed on the bytes and the settings that produced it, and restores it in microseconds when the same file comes back.
+
+On a 54-file multilingual Astro build (2.1 MB of text) on my machine:
+
+| | Cold run | Warm run |
+| --- | --- | --- |
+| Time | 1.6 s | 0.012 s |
+| Sidecars | 162 compressed | 162 restored from the cache |
+
+Brotli made the text 5.85 times smaller, Zstandard 5.43 and gzip 4.98. How this was measured: [demo run](Project_Manag/Docs/Research/demo_Run.md).
+
+---
+
+## Install
+
+Linux only. You need a Rust toolchain and a C compiler (the codec libraries are compiled from source).
+
+```bash
+cargo build --release
+ln -sfn "$PWD/target/release/compressor" ~/.local/bin/compressor   # optional: put it on PATH
+compressor --help
+```
+
+## Use
+
+```bash
+bun run build                      # any build that writes uncompressed files to dist/
+compressor --dir dist --no-color   # .br, .gz and .zst next to every text file
+```
+
+Then deploy `dist/` as it is. With Caddy, the server picks the best file per request:
+
+```caddy
+file_server {
+	precompressed br zstd gzip
+}
+```
+
+What a run does:
+
+- **Selects** `html`, `css`, `js`, `mjs`, `cjs`, `json`, `svg`, `xml`, `txt` and `wasm` files; `--include-extension` adds more. Raster images, fonts and hidden files are left alone.
+- **Never overwrites.** If a `.br` file is already there, the run stops: the build should hand over uncompressed files, and only one step should compress them.
+- **Keeps its cache** in `Cache/Super_Compressor/` beside `dist/`, on the same filesystem, because a cache hit is a hardlink. Deleting the cache is always safe; the next run is just slower.
+- **Fails loudly.** Every error names the file and the fix, and exits non-zero, so a broken step stops the deploy instead of shipping a half-compressed site.
+
+The flags you will reach for:
+
+| Flag | Default | What it does |
+| --- | --- | --- |
+| `--dir PATH` | required | The folder to compress |
+| `--no-brotli`, `--no-gzip`, `--no-zstd` | all on | Turn one codec off |
+| `--brotli-level`, `--gzip-level`, `--zstd-level` | 11, 12, 19 | Compression levels |
+| `--threads N\|auto` | auto | Worker threads per codec |
+| `--cache-dir PATH` | derived | Cache folder, for a nested output such as `dist/client` |
+| `--no-cache`, `--force-recompress` | | Skip the cache, or ignore its hits |
+| `--report PATH` | | Write a JSON list of every input and output with size and SHA-256 |
+| `--no-color` | | Plain output for CI logs |
+
+Every flag and every exit condition: [CLI reference](Project_Manag/Docs/Usage/cli_Reference.md).
+
+---
+
+## Ask your agent
+
+The docs in this repository are written for an agent to navigate, not to be read from top to bottom. Point your agent at the entry point and ask:
+
+```
+Read @Project_Manag/Docs/doc_Start.md and tell me: [your question]
+```
+
+For example:
+
+```
+Read @Project_Manag/Docs/doc_Start.md and tell me how to add the compressor to my CI pipeline.
+Read @Project_Manag/Docs/doc_Start.md and explain how the cache decides a hit.
+Read @Project_Manag/Docs/doc_Start.md and tell me why my run fails with EXDEV.
+```
+
+The agent will inshallah read only what it needs and answer directly.
+
+---
+
+## Development
+
+```bash
+cargo test                                   # golden outputs, cache, discovery, CLI
+cargo clippy --all-targets -- -D warnings
+```
+
+The code is grouped by job in `src/` (`Cli`, `File_System`, `Codecs`, `Cache`, `Observability`); the [code map](Project_Manag/Docs/Architecture/code_Map.md) says what each module owns.
+
+## Licence
+
+`compressor` is released under the Islamic Software License, Copyleft (ISL-C), Version 1.2. Read [LICENSE](LICENSE) before you use, change or share it.
+
+Built by [javedab.com](https://javedab.com).

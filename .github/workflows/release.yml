@@ -1,0 +1,68 @@
+name: release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    # Keep the glibc baseline as old as the supported GitHub runners allow.
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Install the pinned Rust toolchain
+        run: rustup toolchain install
+
+      - name: Validate tag, build, and package
+        run: Code/package_Release.sh "$GITHUB_REF_NAME"
+
+      - name: Check the extracted binary and checksum
+        shell: bash
+        working-directory: target/release-assets
+        run: |
+          name="compressor-${GITHUB_REF_NAME#v}-linux-x86_64"
+          unpack_Dir="$(mktemp -d)"
+          sha256sum --check SHA256SUMS
+          tar -xzf "$name.tar.gz" -C "$unpack_Dir"
+          version_Output="$("$unpack_Dir/$name/compressor" --version)"
+          expected_Version="compressor ${GITHUB_REF_NAME#v}"
+          if [[ "$version_Output" != "$expected_Version" ]]; then
+            printf 'Expected %s from the packed binary, got %s. Rebuild the release.\n' \
+              "$expected_Version" "$version_Output" >&2
+            exit 1
+          fi
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: release-linux-x86_64
+          path: |
+            target/release-assets/*.tar.gz
+            target/release-assets/SHA256SUMS
+          if-no-files-found: error
+          compression-level: 0
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: release-linux-x86_64
+          path: release-assets
+
+      - name: Publish the GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" \
+            "release-assets/compressor-${GITHUB_REF_NAME#v}-linux-x86_64.tar.gz" \
+            release-assets/SHA256SUMS \
+            --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes

@@ -35,11 +35,11 @@ pub fn should_Compress_With_Zstd(input_Path: &Path) -> bool {
         return false;
     }
 
-    match extension_Str {
+    !matches!(
+        extension_Str,
         "jpg" | "jpeg" | "png" | "webp" | "avif" | "gif" | "mp4" | "mp3" | "pdf" | "zip" | "gz"
-        | "br" | "zst" => false,
-        _ => true,
-    }
+            | "br" | "zst"
+    )
 }
 
 // Compress a single file into a .zst sidecar using libzstd for speed and ratio.

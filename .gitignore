@@ -57,3 +57,6 @@ Thumbs.db
 # Local notes and trials.
 /fast*
 /Trial*
+
+# Encrypted infrastructure credentials that come with the vault ci-cd skill: private, never published.
+/.agents/skills/ci-cd/Platform/Secrets/fnox.toml
