@@ -12,7 +12,7 @@ set -euo pipefail
 # - We do it first before deeper cache/hardlink semantics.
 #
 # Inputs:
-# - Bubble_Tea project root (optional arg1).
+# - Astro site root (required first argument).
 # - COMPRESSOR_BIN env var (optional) to override binary path.
 #
 # No fallbacks:
@@ -21,10 +21,9 @@ set -euo pipefail
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 source "$SCRIPT_DIR/_common.sh"
 
-resolve_paths "${1:-}"
+resolve_paths "${1-}"
 print_basic_context
 
-require_file "$COMPRESSOR_BIN"
 require_dir "$DIST_DIR"
 
 require_no_sidecars_in_dist "$DIST_DIR"

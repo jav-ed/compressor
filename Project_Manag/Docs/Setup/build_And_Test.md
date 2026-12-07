@@ -30,4 +30,4 @@ Golden outputs per codec, levels, refused sidecars, discovery, cache hits and in
 
 ## Manual tests against a real build
 
-Five step-by-step scripts run the release binary against a real site build: Brotli only, cache hit with hardlink, all codecs, all codecs from cache, invalidation on a content change. The runbook with the pre-flight checks is [Testing guide](../../Live_Working/testing_Guide.md); the scripts sit beside it in `Live_Working/Testing_Scripts/`.
+Five step-by-step scripts run the release binary against a real site build: Brotli only, cache hit with hardlink, all codecs, all codecs from cache, invalidation on a content change. The runbook with the pre-flight checks is [Testing guide](../../Live_Working/testing_Guide.md). The scripts live in `Code/Manual_Tests/`.

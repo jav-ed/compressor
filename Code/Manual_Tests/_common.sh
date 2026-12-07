@@ -12,15 +12,23 @@ set -euo pipefail
 # Conventions:
 # - No fallbacks: if something is missing or inconsistent, we fail loudly.
 
-DEFAULT_BUBBLE_TEA_ROOT="/home/jav/Schreibtisch/Javed/0_Right_Sirat/1_Code/01_Projects/1_Web_Service/0_Bubble_Tea"
-DEFAULT_COMPRESSOR_BIN="/home/jav/Schreibtisch/Javed/0_Right_Sirat/1_Code/09_Explore_Tools/05_Webpages/compressor/target/debug/compressor"
-
 resolve_paths() {
-  BUBBLE_TEA_ROOT="${1:-$DEFAULT_BUBBLE_TEA_ROOT}"
-  DIST_DIR="$BUBBLE_TEA_ROOT/dist"
-  CACHE_DIR="$BUBBLE_TEA_ROOT/Cache/Compressor"
+  local site_root="$1"
+  if [[ ! -d "$site_root" ]]; then
+    printf 'ERROR: The first argument must be an existing site directory (got %q).\n' "$site_root" >&2
+    printf 'Usage: bash %q <site-root>\n' "$0" >&2
+    exit 2
+  fi
 
-  COMPRESSOR_BIN="${COMPRESSOR_BIN:-$DEFAULT_COMPRESSOR_BIN}"
+  SITE_ROOT="$(realpath -e -- "$site_root")"
+  DIST_DIR="$SITE_ROOT/dist"
+  CACHE_DIR="$SITE_ROOT/Cache/Super_Compressor"
+
+  COMPRESSOR_BIN="${COMPRESSOR_BIN-$SCRIPT_DIR/../../target/release/compressor}"
+  if [[ ! -f "$COMPRESSOR_BIN" || ! -x "$COMPRESSOR_BIN" ]]; then
+    printf 'ERROR: Cannot execute compressor at %q. Run cargo build --release or set COMPRESSOR_BIN to an executable file.\n' "$COMPRESSOR_BIN" >&2
+    exit 1
+  fi
 }
 
 require_file() {
@@ -57,7 +65,7 @@ require_no_sidecars_in_dist() {
 
 print_basic_context() {
   echo "----------------------------------------"
-  echo "Bubble_Tea root : $BUBBLE_TEA_ROOT"
+  echo "Site root       : $SITE_ROOT"
   echo "dist dir        : $DIST_DIR"
   echo "cache dir       : $CACHE_DIR"
   echo "compressor bin  : $COMPRESSOR_BIN"

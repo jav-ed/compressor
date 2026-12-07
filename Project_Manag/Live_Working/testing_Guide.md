@@ -15,7 +15,7 @@ This guide lists the *important* manual tests to validate:
 This is intentionally Linux-first and strict: if an invariant is violated, we want a hard failure.
 
 To make tests easy to run and share, each “first-class” test has a copy/paste-friendly shell script:
-- `Project_Manag/Live_Working/Testing_Scripts/`
+- `Code/Manual_Tests/`
 
 ---
 
@@ -23,7 +23,7 @@ To make tests easy to run and share, each “first-class” test has a copy/past
 
 We use the Astro project here because it reliably produces a realistic `dist/` tree:
 
-`/home/jav/Schreibtisch/Javed/0_Right_Sirat/1_Code/01_Projects/1_Web_Service/0_Bubble_Tea`
+`/path/to/site`
 
 Build command (uses `bun`, not `npm`):
 - `bun astro build`
@@ -49,47 +49,47 @@ Expected layout after build:
 Scripts are step-based: run exactly one, report results, then move on.
 
 Example (Test 01):
-- `bash Project_Manag/Live_Working/Testing_Scripts/test_01_Brotli_Only.sh`
+- `bash Code/Manual_Tests/test_01_Brotli_Only.sh "/path/to/site"`
 
 Example (Test 02: warm run cache hit + hardlink):
-- `bash Project_Manag/Live_Working/Testing_Scripts/test_02_Cache_Hit_Hardlink.sh`
+- `bash Code/Manual_Tests/test_02_Cache_Hit_Hardlink.sh "/path/to/site"`
 
 Example (Test 03: all codecs output + cache populate):
-- `bash Project_Manag/Live_Working/Testing_Scripts/test_03_All_Codecs.sh`
+- `bash Code/Manual_Tests/test_03_All_Codecs.sh "/path/to/site"`
 
 Example (Test 04: all codecs cache hit + hardlink):
-- `bash Project_Manag/Live_Working/Testing_Scripts/test_04_All_Codecs_Cache_Hit_Hardlink.sh`
+- `bash Code/Manual_Tests/test_04_All_Codecs_Cache_Hit_Hardlink.sh "/path/to/site"`
 
 Example (Test 05: single-file invalidation):
-- `bash Project_Manag/Live_Working/Testing_Scripts/test_05_Content_Change_Invalidation.sh`
+- `bash Code/Manual_Tests/test_05_Content_Change_Invalidation.sh "/path/to/site"`
   - Note: Test 05 uses a unique per-run marker so you can rerun it repeatedly; each run forces a fresh invalidation for the chosen file.
 
 If your Bubble_Tea project lives somewhere else, pass it as arg1:
-- `bash Project_Manag/Live_Working/Testing_Scripts/test_01_Brotli_Only.sh /abs/path/to/0_Bubble_Tea`
-- `bash Project_Manag/Live_Working/Testing_Scripts/test_02_Cache_Hit_Hardlink.sh /abs/path/to/0_Bubble_Tea`
-- `bash Project_Manag/Live_Working/Testing_Scripts/test_03_All_Codecs.sh /abs/path/to/0_Bubble_Tea`
-- `bash Project_Manag/Live_Working/Testing_Scripts/test_04_All_Codecs_Cache_Hit_Hardlink.sh /abs/path/to/0_Bubble_Tea`
-- `bash Project_Manag/Live_Working/Testing_Scripts/test_05_Content_Change_Invalidation.sh /abs/path/to/0_Bubble_Tea`
+- `bash Code/Manual_Tests/test_01_Brotli_Only.sh "/path/to/site"`
+- `bash Code/Manual_Tests/test_02_Cache_Hit_Hardlink.sh "/path/to/site"`
+- `bash Code/Manual_Tests/test_03_All_Codecs.sh "/path/to/site"`
+- `bash Code/Manual_Tests/test_04_All_Codecs_Cache_Hit_Hardlink.sh "/path/to/site"`
+- `bash Code/Manual_Tests/test_05_Content_Change_Invalidation.sh "/path/to/site"`
 
 If your `compressor` binary is somewhere else, override via env:
-- `COMPRESSOR_BIN=/abs/path/to/compressor bash Project_Manag/Live_Working/Testing_Scripts/test_01_Brotli_Only.sh`
-- `COMPRESSOR_BIN=/abs/path/to/compressor bash Project_Manag/Live_Working/Testing_Scripts/test_02_Cache_Hit_Hardlink.sh`
-- `COMPRESSOR_BIN=/abs/path/to/compressor bash Project_Manag/Live_Working/Testing_Scripts/test_03_All_Codecs.sh`
-- `COMPRESSOR_BIN=/abs/path/to/compressor bash Project_Manag/Live_Working/Testing_Scripts/test_04_All_Codecs_Cache_Hit_Hardlink.sh`
-- `COMPRESSOR_BIN=/abs/path/to/compressor bash Project_Manag/Live_Working/Testing_Scripts/test_05_Content_Change_Invalidation.sh`
+- `COMPRESSOR_BIN=/abs/path/to/compressor bash Code/Manual_Tests/test_01_Brotli_Only.sh "/path/to/site"`
+- `COMPRESSOR_BIN=/abs/path/to/compressor bash Code/Manual_Tests/test_02_Cache_Hit_Hardlink.sh "/path/to/site"`
+- `COMPRESSOR_BIN=/abs/path/to/compressor bash Code/Manual_Tests/test_03_All_Codecs.sh "/path/to/site"`
+- `COMPRESSOR_BIN=/abs/path/to/compressor bash Code/Manual_Tests/test_04_All_Codecs_Cache_Hit_Hardlink.sh "/path/to/site"`
+- `COMPRESSOR_BIN=/abs/path/to/compressor bash Code/Manual_Tests/test_05_Content_Change_Invalidation.sh "/path/to/site"`
 
 To see full `compressor` stdout (all CACHE_HIT / CACHE_MISS lines), set:
-- `SHOW_OUTPUT=1 bash Project_Manag/Live_Working/Testing_Scripts/test_02_Cache_Hit_Hardlink.sh`
-- `SHOW_OUTPUT=1 bash Project_Manag/Live_Working/Testing_Scripts/test_04_All_Codecs_Cache_Hit_Hardlink.sh`
-- `SHOW_OUTPUT=1 bash Project_Manag/Live_Working/Testing_Scripts/test_05_Content_Change_Invalidation.sh`
+- `SHOW_OUTPUT=1 bash Code/Manual_Tests/test_02_Cache_Hit_Hardlink.sh "/path/to/site"`
+- `SHOW_OUTPUT=1 bash Code/Manual_Tests/test_04_All_Codecs_Cache_Hit_Hardlink.sh "/path/to/site"`
+- `SHOW_OUTPUT=1 bash Code/Manual_Tests/test_05_Content_Change_Invalidation.sh "/path/to/site"`
 
 To keep the captured output file for debugging (instead of deleting it), set:
-- `KEEP_OUTPUT=1 bash Project_Manag/Live_Working/Testing_Scripts/test_02_Cache_Hit_Hardlink.sh`
-- `KEEP_OUTPUT=1 bash Project_Manag/Live_Working/Testing_Scripts/test_04_All_Codecs_Cache_Hit_Hardlink.sh`
-- `KEEP_OUTPUT=1 bash Project_Manag/Live_Working/Testing_Scripts/test_05_Content_Change_Invalidation.sh`
+- `KEEP_OUTPUT=1 bash Code/Manual_Tests/test_02_Cache_Hit_Hardlink.sh "/path/to/site"`
+- `KEEP_OUTPUT=1 bash Code/Manual_Tests/test_04_All_Codecs_Cache_Hit_Hardlink.sh "/path/to/site"`
+- `KEEP_OUTPUT=1 bash Code/Manual_Tests/test_05_Content_Change_Invalidation.sh "/path/to/site"`
 
 To verify the hardlink for a different file than `index.html`, set `FILE_REL`:
-- `FILE_REL=_astro/some_File.js bash Project_Manag/Live_Working/Testing_Scripts/test_02_Cache_Hit_Hardlink.sh`
+- `FILE_REL=_astro/some_File.js bash Code/Manual_Tests/test_02_Cache_Hit_Hardlink.sh "/path/to/site"`
 
 ---
 
