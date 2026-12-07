@@ -4,7 +4,7 @@ use assert_cmd::cargo::cargo_bin_cmd;
 use tempfile::TempDir;
 use walkdir::WalkDir;
 use std::path::Path;
-use compressor::thread_Config::resolve_Thread_Count;
+use compressor::thread_Config::{resolve_Thread_Count, thread_Mode};
 
 fn run_bin(current_dir: &Path, args: &[&str]) -> assert_cmd::assert::Assert {
     let mut cmd = cargo_bin_cmd!("compressor");
@@ -102,7 +102,7 @@ fn no_color_flag_removes_ansi_sequences() {
 
 #[test]
 fn test_auto_threads_does_not_exceed_files() {
-    let detected = resolve_Thread_Count("auto", 2);
+    let detected = resolve_Thread_Count(&thread_Mode::Auto, 2);
     let physical_minus_one = num_cpus::get_physical().saturating_sub(1).max(1);
     assert!((1..=2).contains(&detected), "threads should be between 1 and file count");
     assert_eq!(detected, physical_minus_one.min(2));
@@ -110,7 +110,7 @@ fn test_auto_threads_does_not_exceed_files() {
 
 #[test]
 fn test_auto_threads_uses_physical_cores_limit() {
-    let detected = resolve_Thread_Count("auto", 50);
+    let detected = resolve_Thread_Count(&thread_Mode::Auto, 50);
     let physical = num_cpus::get_physical().max(1);
     let expected = physical.saturating_sub(1).clamp(1, 50);
     assert_eq!(detected, expected, "auto threads should be capped by physical cores - 1");

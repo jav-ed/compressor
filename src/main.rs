@@ -128,7 +128,7 @@ fn main() {
 
     let resolved_Threads =
         thread_Config::resolve_Thread_Count(&worker_Threads, discovered_Files.len());
-    if worker_Threads.eq_ignore_ascii_case("auto") {
+    if matches!(worker_Threads, thread_Config::thread_Mode::Auto) {
         println!("[Threads] Auto-mode selected");
         println!(
             "[Threads] Physical cores: {}",
@@ -136,11 +136,6 @@ fn main() {
         );
         println!("[Threads] File count: {}", discovered_Files.len());
         println!("[Threads] Using {} worker threads", resolved_Threads);
-    } else if resolved_Threads == 1 && worker_Threads.parse::<usize>().is_err() {
-        println!(
-            "[Threads] Invalid thread count '{}', falling back to 1.",
-            worker_Threads
-        );
     } else {
         println!("[Threads] Manual thread count: {}", resolved_Threads);
     }

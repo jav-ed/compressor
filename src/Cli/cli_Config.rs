@@ -6,6 +6,7 @@ use colored::control;
 use std::path::PathBuf;
 
 use crate::level_Config::{parse_Brotli_Level, parse_Gzip_Level, parse_Zstd_Level};
+use crate::thread_Config::{parse_Thread_Mode, thread_Mode};
 
 // CLI parsing + deterministic resolution rules.
 //
@@ -60,8 +61,8 @@ struct cli_Args {
     b_Disable_Zstd_Flag: bool,
 
     /// Number of worker threads to use or `auto` to detect physical cores (capped by file count)
-    #[arg(long = "threads", default_value = "auto")]
-    worker_Threads: String,
+    #[arg(long = "threads", value_name = "N|auto", default_value = "auto", allow_hyphen_values = true, value_parser = parse_Thread_Mode)]
+    worker_Threads: thread_Mode,
 
     /// Disable ANSI colors in output (useful for CI)
     #[arg(long = "no-color", default_value_t = false)]
@@ -107,7 +108,7 @@ pub struct resolved_Cli_Config {
     pub b_Enable_Brotli: bool,
     pub b_Enable_Gzip: bool,
     pub b_Enable_Zstd: bool,
-    pub worker_Threads: String,
+    pub worker_Threads: thread_Mode,
     pub brotli_Level: u32,
     pub gzip_Level: u32,
     pub zstd_Level: i32,
