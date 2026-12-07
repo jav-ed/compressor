@@ -16,13 +16,14 @@ The source of `compressor` is about 2,600 lines of Rust in five folders, each wi
 | Folder | Module | Owns |
 | --- | --- | --- |
 | `Cli/` | `cli_Config.rs` | Every flag (clap derive) and the rules that resolve positive and negative flags. |
-| | `level_Config.rs` | Level ranges and their defaults. |
+| | `level_Config.rs` | Level ranges: an out-of-range value is a parse error. |
 | | `thread_Config.rs` | `--threads auto` and the worker count. |
 | `File_System/` | `file_Discovery.rs` | Which files are inputs, extension validation, text or binary for Brotli. |
 | `Codecs/` | `brotli_Compressor.rs`, `gzip_Compressor.rs`, `zstd_Compressor.rs` | One codec each: the FFI call, writing the sidecar, refusing an existing one. |
 | `Cache/` | `cache_Manager.rs` | Cache paths, hardlink restore and store, the EXDEV rule. |
 | | `cache_Hash.rs` | The BLAKE3 key of content plus settings. |
 | | `cache_Index.rs` | `index.json`: load, tolerate corruption, atomic write. |
+| | `cache_Phase_Input.rs` | The inputs every codec phase shares: files, threads, cache flags and paths, metrics. |
 | | `cache_Phase_Brotli.rs`, `_Gzip`, `_Zstd` | Hit and miss handling for one codec. |
 | | `cache_Summary.rs` | Hit and miss counts. |
 | `Observability/` | `log_Styles.rs` | Colours and aligned log lines. |
@@ -42,7 +43,7 @@ Source folders start with a capital letter (the house naming rule), but Rust loo
 | File | Covers |
 | --- | --- |
 | `test_Brotli.rs`, `test_Gzip.rs`, `test_Zstd.rs` | Output byte-identical to the golden files in `tests/golden/`. |
-| `test_Levels.rs`, `test_Skip.rs` | Level handling, and existing sidecars are refused. |
+| `test_Levels.rs`, `test_Skip.rs` | Level ranges through the CLI, and existing sidecars are refused. |
 | `test_File_Discovery.rs` | Extensions, hidden files, `--include-extension`. |
 | `test_Cache.rs` | Hardlink hits, invalidation on content and settings, healing. |
 | `test_Metrics.rs`, `test_Integration.rs` | The summary, and the CLI end to end. |

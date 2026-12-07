@@ -28,7 +28,7 @@ cargo build --release
 | `--gzip-level` | 1 to 12 | 12 |
 | `--zstd-level` | 1 to 22 | 19 |
 
-A value outside the range prints a warning and the default is used.
+A value outside the range stops the run before anything is read, with exit status 2 and a message that names the flag, the value and the allowed range.
 
 ## Threads
 
@@ -54,7 +54,7 @@ Where the cache lives by default and how it decides a hit: [Cache design](../Arc
 
 The run stops with a non-zero exit when:
 
-- `--dir` is missing or not a folder, or an `--include-extension` value is invalid;
+- `--dir` is missing or not a folder, a level is out of range, or an `--include-extension` value is invalid;
 - a sidecar it would write already exists;
 - a hardlink restore or store fails (unless `--allow-copy-fallback`);
 - the cache folder cannot be resolved, or `index.json` cannot be written at the end;

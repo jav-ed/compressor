@@ -3,7 +3,7 @@
 
 use std::collections::HashMap;
 use std::fs;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::time::Instant;
 
 use rayon::prelude::*;
@@ -11,33 +11,38 @@ use rayon::prelude::*;
 use crate::cache_Hash;
 use crate::cache_Index;
 use crate::cache_Manager;
+use crate::cache_Phase_Input::cache_Phase_Input;
 use crate::cache_Summary::cache_Summary;
 use crate::gzip_Compressor;
 use crate::log_Styles;
-use crate::metrics;
 
 pub fn run_Gzip_Phase(
-    dir_Path: &Path,
-    discovered_Files: &[PathBuf],
-    resolved_Threads: usize,
-    io_Threads: usize,
-    normalized_Gzip_Level: u32,
-    b_Enable_Cache: bool,
-    b_Force_Recompress: bool,
-    b_Allow_Copy_Fallback: bool,
+    phase_Input: &cache_Phase_Input<'_>,
+    gzip_Level: u32,
     cache_Index_Instance: &mut cache_Index::cache_Index,
-    cache_Paths_Instance: Option<&cache_Manager::cache_Paths>,
-    metrics_Instance: &metrics::compression_Metrics,
     cache_Summary_Instance: &mut cache_Summary,
 ) {
+    let cache_Phase_Input {
+        dir_Path,
+        discovered_Files,
+        resolved_Threads,
+        io_Threads,
+        b_Enable_Cache,
+        b_Force_Recompress,
+        b_Allow_Copy_Fallback,
+        cache_Paths_Instance,
+        metrics_Instance,
+    } = *phase_Input;
+
     println!(
         "[Gzip] Starting parallel compression with {} worker threads (Level: {})",
-        resolved_Threads, normalized_Gzip_Level
+        resolved_Threads, gzip_Level
     );
 
     let phase_Start = Instant::now();
-    let mut gzip_Config_Instance = gzip_Compressor::gzip_Config::default();
-    gzip_Config_Instance.compression_Level = normalized_Gzip_Level;
+    let gzip_Config_Instance = gzip_Compressor::gzip_Config {
+        compression_Level: gzip_Level,
+    };
 
     let mut gzip_Hit_Items: Vec<(PathBuf, PathBuf, u64, u64)> = Vec::new();
     let mut gzip_Miss_Files: Vec<PathBuf> = Vec::new();

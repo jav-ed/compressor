@@ -1,8 +1,6 @@
 #![allow(non_snake_case)]
 #![allow(non_camel_case_types)]
 
-use num_cpus;
-
 // Thread resolution helper for `--threads auto`.
 // - Uses physical cores minus one to avoid oversubscription (never below 1).
 // - Caps by number of files to avoid idle pools on tiny inputs.

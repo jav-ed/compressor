@@ -8,6 +8,7 @@
 - **A hardlink fails** (EXDEV or any other error). It means the cache and the output are not where the setup says. Copying instead would work silently, slowly, and with twice the disk use, so the copy is an explicit opt-in (`--allow-copy-fallback`), never a default.
 - **A compression fails,** or with `--report` an input changed while it was read. A release with missing or stale sidecars must not deploy.
 - **The cache index cannot be written.** The next run would trust stale data.
+- **A level is out of range.** Running at a different level than asked would ship other bytes than the pipeline expects.
 
 ## Warning only, and why
 
@@ -16,4 +17,4 @@
 
 ## The soft fallback still left
 
-An out-of-range level (`--brotli-level 15`) prints a warning and runs at the default. This predates the house rule of hard errors and is tracked in [open issues](../../Live_Working/open_Issues.md).
+An invalid `--threads` value (`--threads 0`, `--threads many`) runs with one thread instead of stopping. It predates the house rule of hard errors and is tracked in [open issues](../../Live_Working/open_Issues.md). Out-of-range levels were the other one; since 2026-12-07 they stop the run.

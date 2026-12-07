@@ -34,10 +34,10 @@ pub fn should_Compress_With_Gzip(input_Path: &Path) -> bool {
         return false;
     }
 
-    match extension_Str {
-        "jpg" | "jpeg" | "png" | "webp" | "avif" | "gif" | "mp4" | "mp3" | "pdf" => false,
-        _ => true,
-    }
+    !matches!(
+        extension_Str,
+        "jpg" | "jpeg" | "png" | "webp" | "avif" | "gif" | "mp4" | "mp3" | "pdf"
+    )
 }
 
 // Compress a single file into a .gz sidecar using libdeflate's high-performance compressor.

@@ -16,7 +16,7 @@ The constraints a caller must accept. Most are deliberate: the tool fails loudly
 
 ## Settings
 
-- **An out-of-range level falls back to the default with a warning** (for example `--brotli-level 15` runs at 11). This is the one soft fallback in the tool and is listed in [open issues](../../Live_Working/open_Issues.md).
+- **Levels are checked, threads are not yet.** An out-of-range level stops the run; an invalid `--threads` value still runs with one thread ([open issues](../../Live_Working/open_Issues.md)).
 
 ## Performance
 

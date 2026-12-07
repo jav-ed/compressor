@@ -5,6 +5,8 @@ use clap::{ArgAction, Parser};
 use colored::control;
 use std::path::PathBuf;
 
+use crate::level_Config::{parse_Brotli_Level, parse_Gzip_Level, parse_Zstd_Level};
+
 // CLI parsing + deterministic resolution rules.
 //
 // We keep this separate from `main.rs` so:
@@ -66,15 +68,15 @@ struct cli_Args {
     disable_Color: bool,
 
     /// Brotli compression level (0-11), default 11
-    #[arg(long = "brotli-level", default_value_t = 11)]
+    #[arg(long = "brotli-level", default_value_t = 11, allow_negative_numbers = true, value_parser = parse_Brotli_Level)]
     brotli_Level: u32,
 
     /// Gzip (libdeflate) compression level (1-12), default 12
-    #[arg(long = "gzip-level", default_value_t = 12)]
+    #[arg(long = "gzip-level", default_value_t = 12, allow_negative_numbers = true, value_parser = parse_Gzip_Level)]
     gzip_Level: u32,
 
     /// Zstd compression level (1-22), default 19
-    #[arg(long = "zstd-level", default_value_t = 19)]
+    #[arg(long = "zstd-level", default_value_t = 19, allow_negative_numbers = true, value_parser = parse_Zstd_Level)]
     zstd_Level: i32,
 
     /// Positive flag to enable cache (default ON)
@@ -120,22 +122,19 @@ pub fn parse_And_Resolve() -> resolved_Cli_Config {
         target_Dir,
         additional_Extensions,
         report_Path,
-        b_Enable_Brotli_Flag,
         b_Disable_Brotli_Flag,
-        b_Enable_Gzip_Flag,
         b_Disable_Gzip_Flag,
-        b_Enable_Zstd_Flag,
         b_Disable_Zstd_Flag,
         worker_Threads,
         disable_Color,
         brotli_Level,
         gzip_Level,
         zstd_Level,
-        b_Enable_Cache_Flag,
         b_Disable_Cache_Flag,
         cache_Dir,
         b_Force_Recompress,
         b_Allow_Copy_Fallback,
+        ..
     } = cli_Args::parse();
 
     if disable_Color {
@@ -146,41 +145,15 @@ pub fn parse_And_Resolve() -> resolved_Cli_Config {
     // - default ON
     // - `--no-<codec>` forces OFF
     // - `--<codec>` forces ON (unless disabled flag is present)
-    let b_Enable_Brotli = if b_Disable_Brotli_Flag {
-        false
-    } else if b_Enable_Brotli_Flag {
-        true
-    } else {
-        true
-    };
-
-    let b_Enable_Gzip = if b_Disable_Gzip_Flag {
-        false
-    } else if b_Enable_Gzip_Flag {
-        true
-    } else {
-        true
-    };
-
-    let b_Enable_Zstd = if b_Disable_Zstd_Flag {
-        false
-    } else if b_Enable_Zstd_Flag {
-        true
-    } else {
-        true
-    };
+    let b_Enable_Brotli = !b_Disable_Brotli_Flag;
+    let b_Enable_Gzip = !b_Disable_Gzip_Flag;
+    let b_Enable_Zstd = !b_Disable_Zstd_Flag;
 
     // Cache enablement rule:
     // - default ON
     // - `--no-cache` forces OFF
     // - `--cache` forces ON (unless disabled flag is present)
-    let b_Enable_Cache = if b_Disable_Cache_Flag {
-        false
-    } else if b_Enable_Cache_Flag {
-        true
-    } else {
-        true
-    };
+    let b_Enable_Cache = !b_Disable_Cache_Flag;
 
     if !b_Enable_Cache && cache_Dir.is_some() {
         eprintln!(

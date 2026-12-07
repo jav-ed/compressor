@@ -3,7 +3,7 @@
 
 use std::collections::HashMap;
 use std::fs;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::time::Instant;
 
 use rayon::prelude::*;
@@ -12,32 +12,38 @@ use crate::brotli_Compressor;
 use crate::cache_Hash;
 use crate::cache_Index;
 use crate::cache_Manager;
+use crate::cache_Phase_Input::cache_Phase_Input;
 use crate::cache_Summary::cache_Summary;
 use crate::log_Styles;
-use crate::metrics;
 
 pub fn run_Brotli_Phase(
-    dir_Path: &Path,
-    discovered_Files: &[PathBuf],
-    resolved_Threads: usize,
-    io_Threads: usize,
-    normalized_Brotli_Level: u32,
-    b_Enable_Cache: bool,
-    b_Force_Recompress: bool,
-    b_Allow_Copy_Fallback: bool,
+    phase_Input: &cache_Phase_Input<'_>,
+    brotli_Level: u32,
     cache_Index_Instance: &mut cache_Index::cache_Index,
-    cache_Paths_Instance: Option<&cache_Manager::cache_Paths>,
-    metrics_Instance: &metrics::compression_Metrics,
     cache_Summary_Instance: &mut cache_Summary,
 ) {
+    let cache_Phase_Input {
+        dir_Path,
+        discovered_Files,
+        resolved_Threads,
+        io_Threads,
+        b_Enable_Cache,
+        b_Force_Recompress,
+        b_Allow_Copy_Fallback,
+        cache_Paths_Instance,
+        metrics_Instance,
+    } = *phase_Input;
+
     println!(
         "[Brotli] Starting parallel compression with {} worker threads (Level: {})",
-        resolved_Threads, normalized_Brotli_Level
+        resolved_Threads, brotli_Level
     );
 
     let phase_Start = Instant::now();
-    let mut brotli_Config_Instance = brotli_Compressor::brotli_Config::default();
-    brotli_Config_Instance.quality_Level = normalized_Brotli_Level;
+    let brotli_Config_Instance = brotli_Compressor::brotli_Config {
+        quality_Level: brotli_Level,
+        ..Default::default()
+    };
 
     let mut brotli_Hit_Items: Vec<(PathBuf, PathBuf, u64, u64)> = Vec::new();
     let mut brotli_Miss_Files: Vec<PathBuf> = Vec::new();
