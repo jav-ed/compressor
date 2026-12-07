@@ -9,9 +9,13 @@
 - **Three codecs.** Brotli is the best for browsers, Zstandard is supported by newer browsers and proxies, gzip is the fallback every client understands. The server picks per request.
 - **One Rayon pool per codec,** sized by `--threads`, so a run never takes more cores than it was given on a shared build server.
 
-## Watch item
+## Pinned codec versions
 
-`brotli2` is lightly maintained, but it wraps libbrotli, which is. If it falls behind a security fix or a toolchain change, fork it or move to another libbrotli binding; the output must stay byte-identical to the golden files.
+- **Gzip uses libdeflate 1.27** through `libdeflate-sys` 1.27.0. The comparison with libdeflate 1.25 matched all 174 sidecars across the checked-in fixtures, synthetic inputs and a local website build.
+- **Zstandard uses libzstd 1.6.0** through `zstd-sys` 2.2.0. The comparison with libzstd 1.5.7 matched all 274 sidecars across the same corpora. The new binding no longer needs bindgen in the default build.
+- **Brotli stays on the C 0.6.0 encoder** bundled by `brotli-sys` 0.3.2 and used through `brotli2` 0.3.2. The CLI only encodes. The remaining RustSec advisory concerns the decoder. [RUSTSEC-2021-0131](https://rustsec.org/advisories/RUSTSEC-2021-0131.html)
+
+The C Brotli 1.2.1 trial kept the same wrapper and settings. The checked-in golden matched, but 71 of 174 sidecars changed, including 42 of 54 from the website build at level 11. Moving to a newer encoder needs wider golden coverage and a cache-key revision so existing caches cannot restore sidecars from the previous encoder.
 
 ## Revisit when
 

@@ -43,6 +43,8 @@ mod cache_Summary;
 mod cli_Config;
 #[path = "File_System/file_Discovery.rs"]
 mod file_Discovery;
+#[path = "File_System/sidecar_Publication.rs"]
+mod sidecar_Publication;
 #[path = "Codecs/gzip_Compressor.rs"]
 mod gzip_Compressor;
 #[path = "Cli/level_Config.rs"]
@@ -206,17 +208,18 @@ fn main() {
         println!("[Zstd] Disabled via CLI flag, skipping Zstd compression.");
     }
 
-    if let Some(report) = report {
+    // Validate the inventory before persisting the cache index. Keep it in memory until the run succeeds.
+    let report_To_Publish = report.map(|report| {
         let mut codecs = Vec::new();
         if b_Enable_Brotli { codecs.push(("brotli", "br")); }
         if b_Enable_Gzip { codecs.push(("gzip", "gz")); }
         if b_Enable_Zstd { codecs.push(("zstd", "zst")); }
         let settings = serde_json::json!({"brotli_level": brotli_Level, "brotli_lgwin": 22,
             "gzip_level": gzip_Level, "zstd_level": zstd_Level});
-        report.finish(dir_Path, &codecs, settings).unwrap_or_else(|error| {
+        report.prepare(dir_Path, &codecs, settings).unwrap_or_else(|error| {
             eprintln!("ERROR: {error}"); std::process::exit(1);
-        });
-    }
+        })
+    });
 
     // Mark end of run and emit a concise summary.
     metrics_Instance.finish_now();
@@ -251,6 +254,13 @@ fn main() {
         let cache_Paths = cache_Paths_Instance.as_ref().unwrap();
         if let Err(error) = cache_Index_Instance.store_Atomic(&cache_Paths.index_Path) {
             eprintln!("ERROR: Cache index write failed: {error}");
+            std::process::exit(1);
+        }
+    }
+
+    if let Some(report) = report_To_Publish {
+        if let Err(error) = report.publish() {
+            eprintln!("ERROR: {error}");
             std::process::exit(1);
         }
     }

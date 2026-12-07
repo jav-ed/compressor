@@ -3,7 +3,7 @@
 #![allow(non_upper_case_globals)]
 
 use std::ffi::c_void;
-use std::fs::{self, File};
+use std::fs;
 use std::io::Write;
 use std::path::{Path, PathBuf};
 
@@ -14,6 +14,7 @@ use libdeflate_sys::{
 use rayon::prelude::*;
 use crate::log_Styles;
 use crate::metrics::compression_Result;
+use crate::sidecar_Publication::{check_Sidecar_Destination, publish_File, sidecar_Output_Error};
 
 // Configuration for gzip compression using libdeflate. Defaults favor maximum compression.
 pub struct gzip_Config {
@@ -50,12 +51,7 @@ pub fn compress_File_With_Gzip(input_Path: &Path, config: &gzip_Config) -> Resul
     let parent_Dir = input_Path.parent().unwrap_or_else(|| Path::new("."));
     let output_Path = parent_Dir.join(format!("{file_Name}.gz"));
 
-    if output_Path.exists() {
-        return Err(format!(
-            "Destination sidecar already exists (invariant violation): {}",
-            output_Path.display()
-        ));
-    }
+    check_Sidecar_Destination(&output_Path)?;
 
     let input_Data = fs::read(input_Path)
         .map_err(|error| format!("Failed to read input file {}: {error}", input_Path.display()))?;
@@ -94,11 +90,8 @@ pub fn compress_File_With_Gzip(input_Path: &Path, config: &gzip_Config) -> Resul
 
         output_Buffer.truncate(actual_Size);
 
-        let mut output_File = File::create(&output_Path)
-            .map_err(|error| format!("Failed to create output file {}: {error}", output_Path.display()))?;
-        output_File
-            .write_all(&output_Buffer)
-            .map_err(|error| format!("Failed to write output file {}: {error}", output_Path.display()))?;
+        publish_File(&output_Path, |file| file.write_all(&output_Buffer))
+            .map_err(|error| sidecar_Output_Error(&output_Path, error))?;
 
         Ok(compression_Result {
             output_Path,

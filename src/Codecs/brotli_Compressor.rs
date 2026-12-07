@@ -8,6 +8,7 @@ use std::path::{Path, PathBuf};
 
 use crate::log_Styles;
 use crate::metrics::compression_Result;
+use crate::sidecar_Publication::{check_Sidecar_Destination, publish_File, sidecar_Output_Error};
 use brotli2::write::BrotliEncoder;
 use brotli2::{CompressMode, CompressParams};
 use rayon::prelude::*;
@@ -64,12 +65,7 @@ pub fn compress_File_With_Brotli(
     let parent_Dir = input_Path.parent().unwrap_or_else(|| Path::new("."));
     let output_Path = parent_Dir.join(format!("{file_Name}.br"));
 
-    if output_Path.exists() {
-        return Err(format!(
-            "Destination sidecar already exists (invariant violation): {}",
-            output_Path.display()
-        ));
-    }
+    check_Sidecar_Destination(&output_Path)?;
 
     let mut input_File = File::open(input_Path).map_err(|error| {
         format!(
@@ -77,14 +73,6 @@ pub fn compress_File_With_Brotli(
             input_Path.display()
         )
     })?;
-    let output_File = File::create(&output_Path).map_err(|error| {
-        format!(
-            "Failed to create output file {}: {error}",
-            output_Path.display()
-        )
-    })?;
-    let mut output_Size: u64 = 0; // fallback if metadata cannot be read
-
     let mut params = CompressParams::new();
     params.quality(config.quality_Level);
     params.lgwin(config.lgwin_Value);
@@ -94,27 +82,21 @@ pub fn compress_File_With_Brotli(
         CompressMode::Generic
     });
 
-    let mut encoder = BrotliEncoder::from_params(output_File, &params);
+    let (input_Size, output_Size) = publish_File(&output_Path, |output_File| {
+        let mut encoder = BrotliEncoder::from_params(output_File, &params);
+        let input_Size = io::copy(&mut input_File, &mut encoder)
+            .map_err(|error| io::Error::other(format!("Failed to write Brotli stream: {error}")))?;
 
-    let input_Size = io::copy(&mut input_File, &mut encoder).map_err(|error| {
-        format!(
-            "Error writing to Brotli encoder for {}: {error}",
-            input_Path.display()
-        )
-    })?;
-
-    encoder.flush().map_err(|error| {
-        format!(
-            "Error flushing Brotli encoder for {}: {error}",
-            input_Path.display()
-        )
-    })?;
-
-    if let Ok(inner) = encoder.finish() {
-        if let Ok(metadata) = inner.metadata() {
-            output_Size = metadata.len();
-        }
-    }
+        // The explicit flush before finishing is part of the existing Brotli byte stream.
+        encoder.flush()
+            .map_err(|error| io::Error::other(format!("Failed to flush Brotli encoder: {error}")))?;
+        let output_File = encoder.finish()
+            .map_err(|error| io::Error::other(format!("Failed to finish Brotli encoder: {error}")))?;
+        let output_Size = output_File.metadata()
+            .map_err(|error| io::Error::other(format!("Failed to read Brotli output size: {error}")))?
+            .len();
+        Ok((input_Size, output_Size))
+    }).map_err(|error| sidecar_Output_Error(&output_Path, error))?;
 
     Ok(compression_Result {
         output_Path,

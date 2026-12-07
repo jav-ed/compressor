@@ -1,6 +1,7 @@
 #![allow(non_snake_case)]
 
 use assert_cmd::cargo::cargo_bin_cmd;
+use predicates::str::contains;
 use tempfile::TempDir;
 use std::path::Path;
 
@@ -28,7 +29,9 @@ fn assert_existing_sidecar_fails(codec_flag: &str, sidecar_ext: &str) {
         "2",
         "--no-color",
     ])
-    .failure();
+    .failure()
+    .stderr(contains("Destination sidecar already exists (invariant violation)"));
+    assert_eq!(std::fs::read(&sidecar).unwrap(), b"existing");
 }
 
 #[test]

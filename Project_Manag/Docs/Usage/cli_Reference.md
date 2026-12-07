@@ -37,14 +37,15 @@ A value outside the range stops the run before anything is read, with exit statu
 
 ## Output
 
+- Fresh sidecars and cache copies are written and synced in temporary files next to their destinations. The final name appears only after the write succeeds. An existing destination is preserved.
 - `--no-color`: no ANSI colours. Use it in CI logs.
-- `--report <PATH>`: writes a JSON inventory of every input and output after a successful run. The file must not exist yet and its folder must. Contract and use: [Native packs](native_Packs.md).
+- `--report <PATH>`: publishes a JSON inventory as the last step of a successful run, after saving the cache index when caching is enabled. Before compression, the tool checks that the destination is absent and its parent directory exists. A failed run publishes no report. [Native packs](native_Packs.md)
 - The run ends with a summary: files, bytes before and after, ratio and time per codec, and cache hits and misses.
 
 ## Cache
 
 - `--cache` / `--no-cache`: on by default; the negative flag wins.
-- `--cache-dir <PATH>`: an explicit cache folder, for a nested output such as `dist/client` (the derived default would land inside the build). It must be outside the compressed folder and on the same filesystem.
+- `--cache-dir <PATH>`: an explicit cache folder, for a nested output such as `dist/client` (the derived default would land inside the build). It must be outside the compressed folder. Use the same filesystem for hardlinks or opt into copying with `--allow-copy-fallback`.
 - `--force-recompress`: ignores every cache hit and compresses everything again; the fresh results still refresh the cache.
 - `--allow-copy-fallback`: when a hardlink fails, copy the file instead. Off by default, and only for an environment where the filesystem rule cannot be met.
 
@@ -58,8 +59,8 @@ The run stops with a non-zero exit when:
 - a sidecar it would write already exists;
 - a hardlink restore or store fails (unless `--allow-copy-fallback`);
 - the cache folder cannot be resolved, or `index.json` cannot be written at the end;
-- a compression fails, or an input changed while the run read it (with `--report`);
-- the report path already exists or cannot be written.
+- an encoder, sidecar write, sync or publication fails, or an input changed while the run read it (with `--report`);
+- the report destination is occupied, its parent directory is missing, or writing or publishing the report fails.
 
 It warns and continues when:
 
