@@ -1,0 +1,30 @@
+# Setup: Internal Repo Paths
+
+This file records first-party repo shortcut names and host-scoped full checkout paths. Use shortcut names in docs first, then resolve them here only when an absolute path matters.
+
+Full paths can differ between hosts and clones. Before relying on a full path, verify which host you are on with the `remote-helper` skill: javPc is the development machine, g12 the production server.
+
+External or third-party reference clones do not belong here. Track those in `repos_List.md`.
+
+## javPc
+
+| Shortcut | Full path on `javPc` | Use |
+|---|---|---|
+| `Compressor` (this repo) | `~/Schreibtisch/Javed/0_Right_Sirat/1_Code/01_Projects/07_Infrastruc/02_Web_Tools/02_Workfl_Comp/Compressor` | Where the tool is developed and release builds are made (Forgejo `web-service-dev/rust_Compressor`). |
+| `Compressor_Bin` | `~/.local/bin/compressor` | Symlink to this repo's `target/release/compressor`, so every release build is live at once. |
+| `CI_CD` | `~/Schreibtisch/Javed/0_Right_Sirat/1_Code/01_Projects/07_Infrastruc/02_Web_Tools/02_Workfl_Comp/CI_CD` | The Woodpecker and Forgejo runtime whose site pipelines call the compress step. |
+| `Og_Image` | `~/Schreibtisch/Javed/0_Right_Sirat/1_Code/01_Projects/07_Infrastruc/02_Web_Tools/02_Workfl_Comp/Og_Image` | Sibling web tool: social cards, made before the compress step. |
+| `Index_Now` | `~/Schreibtisch/Javed/0_Right_Sirat/1_Code/01_Projects/07_Infrastruc/02_Web_Tools/02_Workfl_Comp/Index_Now` | Sibling web tool: IndexNow notifications after a deploy. |
+| `Web_Compression_Study` | `~/Schreibtisch/Javed/0_Right_Sirat/1_Code/04_Research/01_Public/02_Web_Compression_Study` | The public study that measures this tool on a real site. |
+| `Quran_Code` | `~/Schreibtisch/Javed/0_Right_Sirat/1_Code/01_Projects/03_Apps/02_Quran/01_Quran_Code` | The app that packs native and data files with `--include-extension` and `--report`. |
+
+Several site repositories hard-code the release binary path `<Compressor>/target/release/compressor` as `CI_COMPRESSOR_BIN` in their `Code/CI_CD/Config/env.env` (found with `rg CI_COMPRESSOR_BIN`). Moving this repo breaks them until each is changed; the `web-comp-tools` skill says how.
+
+## g12
+
+| Shortcut | Full path on `g12` | Use |
+|---|---|---|
+| `Compressor` | `~/Desk/Code/Tools/rust_Compressor` | Source checkout to read. Do not build here: g12 has too little memory to compile it. |
+| `Compressor` production binary | `/usr/local/bin/compressor` | The binary the server-side deploys use, built on javPc and copied over. |
+
+The g12 rows come from the `Web_Compression_Study` records; verify them on the host before relying on them.
