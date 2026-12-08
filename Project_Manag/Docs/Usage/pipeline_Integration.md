@@ -10,7 +10,7 @@ compressor --dir dist --no-color                # 2. compress: sidecars next to 
 rsync -a --delete dist/ host:/srv/site/releases/<id>/   # 3. deploy the prepared folder
 ```
 
-The compressor selects files by the ten default web extensions plus any `--include-extension` additions. [File selection](../Descr/compressor_Overview.md#which-files-it-picks)
+The compressor selects files by the eleven default web extensions plus any `--include-extension` additions. [File selection](../Descr/compressor_Overview.md#which-files-it-picks)
 
 Each build recreates `dist/`. Keep the cache between runs and out of git.
 

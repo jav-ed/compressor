@@ -5,7 +5,7 @@ The source of `compressor` is about 2,600 lines of Rust in five folders, each wi
 ## One run
 
 1. **Resolve the flags** (`Cli/`): codec switches, levels, threads, cache flags. Exit at once on a missing `--dir` or a non-Linux system.
-2. **Discover** (`File_System/`): walk `--dir`, keep the ten web extensions plus any `--include-extension`, sorted.
+2. **Discover** (`File_System/`): walk `--dir`, keep the eleven web extensions plus any `--include-extension`, sorted.
 3. **Fingerprint for the report** (`Observability/artifact_Report.rs`), only with `--report`.
 4. **One phase per codec**, Brotli, then gzip, then Zstandard. With the cache on, each phase (`Cache/cache_Phase_*.rs`) splits the files into hits and misses, restores the hits as hardlinks, compresses the misses in a Rayon pool (`Codecs/`) and stores them in the cache. With the cache off, the codec module compresses everything.
 5. **Prepare the report** in memory if requested, then **print the summary** (`Observability/metrics.rs`, `Cache/cache_Summary.rs`).
