@@ -23,7 +23,7 @@ Clone only the skill folder into a temporary folder, compare, and replace the va
 
 ```bash
 VAULT=$(cat ~/.config/skillmirror/vault)        # skillmirror's vault pointer
-SKILL_DIR=$VAULT/Web_Skills/playwright-cli     # its folder: `skillmirror info playwright-cli` names the group
+SKILL_DIR=$VAULT/Web_Skills/Browser/playwright-cli     # its folder: `skillmirror info playwright-cli` names the group
 TMP=$(mktemp -d)
 git clone -q --depth 1 --filter=blob:none --sparse https://github.com/microsoft/playwright-cli.git "$TMP"
 git -C "$TMP" sparse-checkout set skills/playwright-cli

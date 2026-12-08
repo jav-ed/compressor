@@ -5,7 +5,7 @@
 
 A Linux command-line tool that precompresses a static build. Next to every HTML, CSS, JavaScript, JSON, SVG, XML, text and WebAssembly file of `dist/` it writes a Brotli `.br`, a gzip `.gz` and a Zstandard `.zst` file (levels 11, 12 and 19 by default), so your server sends compressed files without compressing anything at request time. A cache keyed on content and settings brings unchanged files back as hardlinks.
 
-The documentation site is built from a separate repository and will inshallah follow soon. This repository stays the source of truth for what the tool does.
+The documentation is at [compressor.javedab.com](https://compressor.javedab.com), built from a separate repository. This repository stays the source of truth for what the tool does.
 
 ---
 

@@ -13,7 +13,7 @@ A site that follows the first method keeps its own page about its cards in its o
 
 Og_Image is a Bun program with the Takumi renderer. It reads a manifest, loads fonts, theme tokens and project assets, and renders every card at 1200 by 630 as WebP (default) or JPEG.
 
-The site writes the manifest, the tool only reads it. For an Astro site the manifest is built during `astro build` by an Astro integration; the `astro` skill describes that side (the config files, the output format constant, the template catalogue). A Fumadocs site writes it with a small script; the `fuma` skill has the templates. Any other site writes the manifest with its own script; the sections, the `meta` fields and the theme tokens are in `Architecture/zetun_Web_Manifest_Shape.md` (own SVG logo) and `Architecture/javed_Manifest_Shape.md` (`jav_*` cards) of `Og_Image_Home`. A manifest problem is fixed in the site, a rendering problem in the tool.
+The site writes the manifest, the tool only reads it. For an Astro site the manifest is built during `astro build` by an Astro integration; the `astro` skill describes that side (the config files, the output format constant, the template catalogue). A Fumadocs site writes it with a small script; the `fuma` skill has the templates. A Starlight site writes it after the build from the sitemap and the built heads; the `starlight` skill, `Release/static_Release.md`, step 4. Any other site writes the manifest with its own script; the sections, the `meta` fields and the theme tokens are in `Architecture/zetun_Web_Manifest_Shape.md` (own SVG logo) and `Architecture/javed_Manifest_Shape.md` (`jav_*` cards) of `Og_Image_Home`. A manifest problem is fixed in the site, a rendering problem in the tool.
 
 ### Which card
 
