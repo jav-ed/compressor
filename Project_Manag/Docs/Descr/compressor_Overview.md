@@ -16,7 +16,7 @@ The original stays untouched. A server that supports precompressed files (Caddy'
 
 ## Which files it picks
 
-- By default the ten web extensions: `html`, `css`, `js`, `mjs`, `cjs`, `json`, `svg`, `xml`, `txt`, `wasm` (case-insensitive).
+- By default the eleven web extensions: `html`, `css`, `js`, `mjs`, `cjs`, `json`, `svg`, `xml`, `txt`, `md`, `wasm` (case-insensitive). `md` covers the Markdown copies docs sites serve to agents.
 - `--include-extension` adds more (for example `so,jsonl`). Extensions of formats that are already compressed (`br`, `gz`, `zst`, `png`, `woff2`, ...) are refused before anything is written.
 - Never: hidden files (name starting with a dot), symlinks, and the sidecars themselves.
 - Brotli uses text mode for the default extensions apart from `wasm`, and for opt-in `jsonl`. It uses generic mode for `wasm` and every other opt-in extension.

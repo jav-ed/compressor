@@ -26,6 +26,7 @@ fn discovery_finds_only_supported_extensions_and_recurses() {
     std::fs::write(root.join(".DS_Store"), "noise").unwrap();
     std::fs::create_dir_all(root.join("nested")).unwrap();
     std::fs::write(root.join("nested/inner.txt"), "inner").unwrap();
+    std::fs::write(root.join("nested/page.md"), "# Page").unwrap();
     std::fs::write(root.join("codec.wasm"), b"\0asm\x01\0\0\0").unwrap();
     std::fs::write(root.join("nested/codec.WASM"), b"\0asm\x01\0\0\0").unwrap();
 
@@ -61,6 +62,6 @@ fn discovery_finds_only_supported_extensions_and_recurses() {
             }
         }
     }
-    // Four text assets and two WASM assets must be discovered.
-    assert_eq!(sidecar_Count, 6);
+    // Five text assets (Markdown included) and two WASM assets must be discovered.
+    assert_eq!(sidecar_Count, 7);
 }

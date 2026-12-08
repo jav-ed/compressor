@@ -13,7 +13,7 @@ cargo build --release
 ## Input
 
 - `--dir <PATH>` (required): the folder to compress, usually a build output such as `dist/`. It must exist.
-- `--include-extension <EXT>`: adds an input extension to the ten web defaults. Repeat it or separate values with commas (`--include-extension so,jsonl`). A value is a bare ASCII extension without dot or path; an extension of an already-compressed format is refused. Which files are picked: [What the compressor does](../Descr/compressor_Overview.md).
+- `--include-extension <EXT>`: adds an input extension to the eleven web defaults. Repeat it or separate values with commas (`--include-extension so,jsonl`). A value is a bare ASCII extension without dot or path; an extension of an already-compressed format is refused. Which files are picked: [What the compressor does](../Descr/compressor_Overview.md).
 
 ## Codecs
 

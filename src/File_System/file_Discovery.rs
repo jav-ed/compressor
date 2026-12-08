@@ -9,8 +9,9 @@ use std::path::{Path, PathBuf};
 use walkdir::WalkDir;
 
 // Single responsibility: collect HTTP-compressible files for later compression phases.
-const compressible_Extensions: [&str; 10] = [
-    "html", "css", "js", "mjs", "cjs", "json", "svg", "xml", "txt", "wasm",
+// md: docs sites serve Markdown copies of their pages to agents (/docs.md, /docs/<page>.md).
+const compressible_Extensions: [&str; 11] = [
+    "html", "css", "js", "mjs", "cjs", "json", "svg", "xml", "txt", "md", "wasm",
 ];
 
 pub fn discover_Compressible_Files(
