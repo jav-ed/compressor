@@ -63,3 +63,5 @@ Thumbs.db
 
 # Per-user agent settings: never published, even on a machine without a global ignore rule.
 .claude/settings.local.json
+.agents/skills/*
+.claude/
