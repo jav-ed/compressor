@@ -64,7 +64,10 @@ mod zstd_Compressor;
 
 fn main() {
     if !cfg!(target_os = "linux") {
-        eprintln!("ERROR: compressor is Linux-only (invariant).");
+        eprintln!(
+            "ERROR: compressor runs only on Linux; this system is {}.",
+            std::env::consts::OS
+        );
         std::process::exit(1);
     }
 

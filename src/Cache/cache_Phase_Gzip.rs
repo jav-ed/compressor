@@ -93,7 +93,7 @@ pub fn run_Gzip_Phase(
                 }
 
                 eprintln!(
-                    "[CACHE MISS] Artifact missing for Gzip {} (hash {}) — recompressing",
+                    "[CACHE MISS] Artifact missing for Gzip {} (hash {}): compressing it again",
                     relative_Key, hash
                 );
             }

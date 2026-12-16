@@ -96,7 +96,7 @@ pub fn run_Brotli_Phase(
                 }
 
                 eprintln!(
-                    "[CACHE MISS] Artifact missing for Brotli {} (hash {}) — recompressing",
+                    "[CACHE MISS] Artifact missing for Brotli {} (hash {}): compressing it again",
                     relative_Key, hash
                 );
             }

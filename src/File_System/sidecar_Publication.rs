@@ -108,12 +108,18 @@ pub(crate) fn check_Sidecar_Destination(output_Path: &Path) -> Result<(), String
     }
 }
 
+// One wording for an occupied sidecar, whether it was found while compressing or while restoring a
+// cache hit: the cause and the fix are the same.
+pub(crate) fn sidecar_Exists_Message(output_Path: &Path) -> String {
+    format!(
+        "Sidecar already exists: {}. compressor does not replace a file it would write. Build into a fresh folder and let only one pipeline step compress it.",
+        output_Path.display()
+    )
+}
+
 pub(crate) fn sidecar_Output_Error(output_Path: &Path, error: io::Error) -> String {
     if error.kind() == io::ErrorKind::AlreadyExists {
-        return format!(
-            "Destination sidecar already exists (invariant violation): {}",
-            output_Path.display()
-        );
+        return sidecar_Exists_Message(output_Path);
     }
     format!(
         "Failed to publish output file {}: {error}",

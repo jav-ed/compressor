@@ -26,9 +26,7 @@ fn assert_existing_sidecar_fails(codec_flag: &str, sidecar_ext: &str) {
         &["--dir", "dist", codec_flag, "--threads", "2", "--no-color"],
     )
     .failure()
-    .stderr(contains(
-        "Destination sidecar already exists (invariant violation)",
-    ));
+    .stderr(contains("Sidecar already exists:"));
     assert_eq!(std::fs::read(&sidecar).unwrap(), b"existing");
 }
 

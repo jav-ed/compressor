@@ -6,7 +6,9 @@ use std::io;
 use std::path::{Path, PathBuf};
 use tempfile::Builder;
 
-use crate::sidecar_Publication::{publish_File_With_Mode, replace_Staged_File};
+use crate::sidecar_Publication::{
+    publish_File_With_Mode, replace_Staged_File, sidecar_Exists_Message,
+};
 
 #[derive(Debug, Clone, Copy)]
 pub enum codec_Kind {
@@ -82,7 +84,7 @@ impl cache_Paths {
         } else {
             let project_Root = canonical_Target_Dir.parent().ok_or_else(|| {
                 format!(
-                    "Target dir has no parent from which to derive Cache/Super_Compressor: {}",
+                    "Cannot place the cache: --dir {} has no parent folder to hold Cache/Super_Compressor. Pass --cache-dir with a folder outside --dir.",
                     canonical_Target_Dir.display()
                 )
             })?;
@@ -120,10 +122,7 @@ pub fn restore_Sidecar_From_Cache(
     // Invariant: destination sidecar must not already exist.
     // We do not overwrite or delete silently; if this happens it's a logic/environment issue.
     if dist_Output_Path.exists() {
-        return Err(format!(
-            "Destination already exists (invariant violation): {}",
-            dist_Output_Path.display()
-        ));
+        return Err(sidecar_Exists_Message(dist_Output_Path));
     }
 
     // Default strategy: hardlink restore (fast, zero-copy, same inode).
@@ -132,10 +131,7 @@ pub fn restore_Sidecar_From_Cache(
         Ok(()) => Ok(()),
         Err(error) => {
             if error.kind() == io::ErrorKind::AlreadyExists {
-                return Err(format!(
-                    "Destination already exists (invariant violation): {}",
-                    dist_Output_Path.display()
-                ));
+                return Err(sidecar_Exists_Message(dist_Output_Path));
             }
 
             if !b_Allow_Copy_Fallback {
@@ -165,10 +161,9 @@ pub fn restore_Sidecar_From_Cache(
             // Copy fallback is a byte-for-byte copy (no recompression). It is opt-in only.
             match publish_Copy(cache_Artifact_Path, dist_Output_Path, false) {
                 Ok(()) => Ok(()),
-                Err(error) if error.kind() == io::ErrorKind::AlreadyExists => Err(format!(
-                    "Destination already exists (invariant violation): {}",
-                    dist_Output_Path.display()
-                )),
+                Err(error) if error.kind() == io::ErrorKind::AlreadyExists => {
+                    Err(sidecar_Exists_Message(dist_Output_Path))
+                }
                 Err(copy_Error) => Err(format!(
                     "Copy fallback failed: cache={} dist={} error={}",
                     cache_Artifact_Path.display(),
