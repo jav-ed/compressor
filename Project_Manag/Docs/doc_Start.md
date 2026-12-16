@@ -18,7 +18,7 @@ Entry points:
 - [Architecture](Architecture/linker_Architecture.md): how it is built: the source folders and what each module owns, how the cache hashes, stores and restores, and where the tool sits in the push, build, compress, deploy workflow of a site.
 - [Decisions](Decisions/linker_Decisions.md): why it is built this way: the native codec libraries, the failure policy (what is fatal and what only warns), and the explicit module wiring that keeps the uppercase source folders.
 - [Brand](Brand/linker_Brand.md): how the project speaks: the voice file for the README, the docs, the help text and every message the CLI prints.
-- [Setup](Setup/linker_Setup.md): building, installing and testing on a fresh machine, where the binary is linked for the pipelines, the manual test scripts, and the paths of the sibling repositories.
+- [Setup](Setup/linker_Setup.md): building, installing and testing on a fresh machine, where the binary is linked for the pipelines, how and when g12 gets the binary (`just g12-install`, only when asked), the manual test scripts, and the paths of the sibling repositories.
 - [Research](Research/linker_Research.md): quick external lookups about codecs and compression. The measurements of this tool live in a sibling study, named there.
 
 ## Repo References

@@ -26,7 +26,7 @@ Every site pipeline names `Compressor_Bin` as `CI_COMPRESSOR_BIN` in its `env.en
 
 | Shortcut | Full path on `g12` | Use |
 |---|---|---|
-| `Compressor` | `~/Desk/Code/Tools/rust_Compressor` | Source checkout to read. Do not build here: g12 has too little memory to compile it. |
-| `Compressor` production binary | `/usr/local/bin/compressor` | The binary the server-side deploys use, built on javPc and copied over. |
+| `Compressor` | `~/Desk/Code/01_Infrastruc/02_Web_Tools/02_Workfl_Comp/Compressor` | A clone of this repository to read. Do not build here: g12 has too little memory to compile it. |
+| `Compressor_Bin` on g12 | `/usr/local/bin/compressor` | The binary the `Web_Compression_Study` runs on g12. Built on javPc and installed with `just g12-install`, only when the user asks ([The binary on g12](g12_Binary.md)). |
 
-The g12 rows come from the `Web_Compression_Study` records; verify them on the host before relying on them.
+The g12 rows were checked on the host on 2026-12-16. No site pipeline uses the g12 binary: they all run on javPc.
