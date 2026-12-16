@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # The compressor binary on g12, run through `just g12-status` and `just g12-install`.
 # g12 never compiles (too little memory): javPc builds, tests and sends the finished binary.
-# Install only when the user asks for it. Doc: Project_Manag/Docs/Setup/g12_Binary.md
+# Install only when the user asks for it. Doc: Project_Manag/Docs/Setup/g12_Binary.md; method: the `compilation` skill.
 set -euo pipefail
 
 # root, because /usr/local/bin on g12 belongs to root.

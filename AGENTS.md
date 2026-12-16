@@ -20,6 +20,6 @@
 
 - `compressor`: a Linux-only Rust CLI that writes `.br`, `.gz` and `.zst` sidecars for a static build, with a hardlink cache. The docs start at `Project_Manag/Docs/doc_Start.md`.
 - Build and test: `cargo build --release`, `cargo test`. Pipelines of other repositories run this checkout's `target/release/compressor` through the `~/.local/bin/compressor` link, so a broken release build breaks their deploys.
-- g12 gets the binary only when the user asks: `just g12-status` to compare, `just g12-install` to install. The `ci-cd` skill applies here only in part (no Woodpecker): `Project_Manag/Docs/Setup/g12_Binary.md`.
+- g12 gets the binary only when the user asks: `just g12-status` to compare, `just g12-install` to install. Building and installing follow the `compilation` skill, not the `ci-cd` skill (no Woodpecker here): `Project_Manag/Docs/Setup/g12_Binary.md`.
 - Behavior is a contract: a change to a flag, a default, the cache key or an error is written in `Project_Manag/Docs/Usage/cli_Reference.md` (and the docs site, once it exists) in the same change.
 - Output must stay byte-identical to `tests/golden/` unless a codec change is the point of the work.
