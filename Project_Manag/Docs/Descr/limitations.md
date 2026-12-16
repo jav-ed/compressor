@@ -10,7 +10,7 @@ The constraints a caller must accept. A failed compression step reports an error
 ## Files
 
 - **No overwrite.** If `app.js.br` already exists in the target folder, the run fails and preserves it. A later failure can leave completed sidecars from earlier files in place. Start a retry with a fresh build output.
-- **Fixed default extensions.** The eleven web extensions are built in; more are added per run with `--include-extension`, never by configuration file.
+- **Fixed extensions.** The eleven web extensions are built in, and `--include-extension` picks from a fixed allow-list of eight more (`csv`, `tsv`, `map`, `jsonl`, `webmanifest`, `ttf`, `otf`, `so`). Another format needs a code change once its files are measured to shrink; there is no configuration file.
 - **Hidden files and symlinks are skipped** without a message.
 - **No runtime compression and no serving.** The tool writes files; the server serves them.
 

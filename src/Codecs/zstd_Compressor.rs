@@ -30,35 +30,6 @@ impl Default for zstd_Config {
     }
 }
 
-// Defensive guard to avoid double-compressing zstd files and already-compressed binaries.
-pub fn should_Compress_With_Zstd(input_Path: &Path) -> bool {
-    let extension_Str = input_Path
-        .extension()
-        .and_then(|ext| ext.to_str())
-        .unwrap_or("");
-
-    if extension_Str.eq_ignore_ascii_case("zst") {
-        return false;
-    }
-
-    !matches!(
-        extension_Str,
-        "jpg"
-            | "jpeg"
-            | "png"
-            | "webp"
-            | "avif"
-            | "gif"
-            | "mp4"
-            | "mp3"
-            | "pdf"
-            | "zip"
-            | "gz"
-            | "br"
-            | "zst"
-    )
-}
-
 // Compress a single file into a .zst sidecar using libzstd for speed and ratio.
 pub fn compress_File_With_Zstd(
     input_Path: &Path,
@@ -148,17 +119,6 @@ pub fn compress_All_Files_With_Zstd(
             input_Files
                 .par_iter()
                 .map(|file_Path| {
-                    if !should_Compress_With_Zstd(file_Path) {
-                        return (
-                            file_Path.clone(),
-                            Ok(compression_Result {
-                                output_Path: file_Path.clone(),
-                                input_Bytes: 0,
-                                output_Bytes: 0,
-                            }),
-                        );
-                    }
-
                     let compression_Result = compress_File_With_Zstd(file_Path, config);
                     (file_Path.clone(), compression_Result)
                 })

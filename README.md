@@ -53,7 +53,7 @@ file_server {
 
 What a run does:
 
-- **Selects** `html`, `css`, `js`, `mjs`, `cjs`, `json`, `svg`, `xml`, `txt`, `md` and `wasm` files; `--include-extension` adds more. Raster images, fonts and hidden files are left alone.
+- **Selects** `html`, `css`, `js`, `mjs`, `cjs`, `json`, `svg`, `xml`, `txt`, `md` and `wasm` files. `--include-extension` adds any of `csv`, `tsv`, `map`, `jsonl`, `webmanifest`, `ttf`, `otf` and `so`, and stops the run on every other extension. Images, audio, video, archives and `woff2` are already compressed and would only grow, so they are not inputs. Hidden files are left alone.
 - **Never overwrites.** If a sidecar it would write is already there, the run stops: the build should hand over uncompressed files, and only one step should compress them.
 - **Keeps its cache** in `Cache/Super_Compressor/` beside `dist/`, on the same filesystem, because a cache hit is a hardlink. Deleting it between runs is always safe; the next run is just slower.
 - **Fails loudly.** Every error says what went wrong and the run exits non-zero, so a broken step stops the deploy instead of shipping a half-compressed site.

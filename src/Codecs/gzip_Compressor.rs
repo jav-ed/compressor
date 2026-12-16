@@ -29,23 +29,6 @@ impl Default for gzip_Config {
     }
 }
 
-// Defensive guard to avoid double-compressing gzip files and already-compressed binaries.
-pub fn should_Compress_With_Gzip(input_Path: &Path) -> bool {
-    let extension_Str = input_Path
-        .extension()
-        .and_then(|ext| ext.to_str())
-        .unwrap_or("");
-
-    if extension_Str.eq_ignore_ascii_case("gz") {
-        return false;
-    }
-
-    !matches!(
-        extension_Str,
-        "jpg" | "jpeg" | "png" | "webp" | "avif" | "gif" | "mp4" | "mp3" | "pdf"
-    )
-}
-
 // Compress a single file into a .gz sidecar using libdeflate's high-performance compressor.
 pub fn compress_File_With_Gzip(
     input_Path: &Path,
@@ -135,17 +118,6 @@ pub fn compress_All_Files_With_Gzip(
             input_Files
                 .par_iter()
                 .map(|file_Path| {
-                    if !should_Compress_With_Gzip(file_Path) {
-                        return (
-                            file_Path.clone(),
-                            Ok(compression_Result {
-                                output_Path: file_Path.clone(),
-                                input_Bytes: 0,
-                                output_Bytes: 0,
-                            }),
-                        );
-                    }
-
                     let compression_Result = compress_File_With_Gzip(file_Path, config);
                     (file_Path.clone(), compression_Result)
                 })

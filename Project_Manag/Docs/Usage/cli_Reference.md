@@ -13,7 +13,7 @@ cargo build --release
 ## Input
 
 - `--dir <PATH>` (required): the folder to compress, usually a build output such as `dist/`. It must exist.
-- `--include-extension <EXT>`: adds an input extension to the eleven web defaults. Repeat it or separate values with commas (`--include-extension so,jsonl`). A value is a bare ASCII extension without dot or path; an extension of an already-compressed format is refused. Which files are picked: [What the compressor does](../Descr/compressor_Overview.md).
+- `--include-extension <EXT>`: adds an input extension to the eleven web defaults, from a fixed allow-list: `csv`, `tsv`, `map`, `jsonl`, `webmanifest`, `ttf`, `otf`, `so`. Repeat it or separate values with commas (`--include-extension so,jsonl`). A value is a bare ASCII extension without dot or path, matched without regard to case; naming a default extension again is accepted and changes nothing. Any other extension stops the run with exit status 1 and an error that lists the supported ones. Already-compressed formats (images, audio, video, archives, `woff2`) are never accepted. Which files are picked: [What the compressor does](../Descr/compressor_Overview.md).
 
 ## Codecs
 
@@ -63,7 +63,7 @@ Where the cache lives by default and how it decides a hit: [Cache design](../Arc
 The run stops with a non-zero exit when:
 
 - `--dir` is missing. If the supplied path is missing or is not a directory, the error names that path.
-- A level is out of range, a `--threads` value is not `auto` or a whole number from 1 up, or an `--include-extension` value is invalid.
+- A level is out of range, a `--threads` value is not `auto` or a whole number from 1 up, or an `--include-extension` value is invalid or not on the allow-list.
 - `--cache-dir` is combined with `--no-cache` (exit status 2).
 - Every codec is turned off (exit status 2).
 - A sidecar it would write already exists.

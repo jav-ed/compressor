@@ -47,6 +47,8 @@ mod cli_Config;
 mod file_Discovery;
 #[path = "Codecs/gzip_Compressor.rs"]
 mod gzip_Compressor;
+#[path = "File_System/input_Formats.rs"]
+mod input_Formats;
 #[path = "Cli/level_Config.rs"]
 mod level_Config;
 #[path = "Observability/log_Styles.rs"]

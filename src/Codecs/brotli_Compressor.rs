@@ -32,24 +32,7 @@ impl Default for brotli_Config {
 
 // Use the same text/binary decision for encoding and cache hashing, including opt-in native files.
 pub fn uses_Text_Mode(input_Path: &Path, config: &brotli_Config) -> bool {
-    config.b_Enable_Text_Mode && crate::file_Discovery::is_Text_File(input_Path)
-}
-
-// Defensive guard to avoid double-compressing .br files and already-compressed binaries.
-pub fn should_Compress_With_Brotli(input_Path: &Path) -> bool {
-    let extension_Str = input_Path
-        .extension()
-        .and_then(|ext| ext.to_str())
-        .unwrap_or("");
-
-    if extension_Str.eq_ignore_ascii_case("br") {
-        return false;
-    }
-
-    !matches!(
-        extension_Str,
-        "jpg" | "jpeg" | "png" | "webp" | "avif" | "gif" | "mp4" | "mp3" | "pdf"
-    )
+    config.b_Enable_Text_Mode && crate::input_Formats::is_Text_File(input_Path)
 }
 
 // Compress a single file into a .br sidecar using Google's encoder via brotlic.
@@ -157,17 +140,6 @@ pub fn compress_All_Files_With_Brotli(
             input_Files
                 .par_iter()
                 .map(|file_Path| {
-                    if !should_Compress_With_Brotli(file_Path) {
-                        return (
-                            file_Path.clone(),
-                            Ok(compression_Result {
-                                output_Path: file_Path.clone(),
-                                input_Bytes: 0,
-                                output_Bytes: 0,
-                            }),
-                        );
-                    }
-
                     let compression_Result = compress_File_With_Brotli(file_Path, config);
                     (file_Path.clone(), compression_Result)
                 })

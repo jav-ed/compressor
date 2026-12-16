@@ -28,7 +28,7 @@ struct cli_Args {
     #[arg(long = "dir")]
     target_Dir: String,
 
-    /// Also compress files with this extension (repeat the flag or separate with commas)
+    /// Also compress files with this extension: csv, tsv, map, jsonl, webmanifest, ttf, otf or so (repeat the flag or separate with commas)
     #[arg(long = "include-extension", value_name = "EXT", action = ArgAction::Append, value_delimiter = ',')]
     additional_Extensions: Vec<String>,
 
