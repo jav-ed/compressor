@@ -13,7 +13,7 @@ cargo build --release
 ## Input
 
 - `--dir <PATH>` (required): the folder to compress, usually a build output such as `dist/`. It must exist.
-- `--include-extension <EXT>`: adds an input extension to the eleven web defaults, from a fixed allow-list: `csv`, `tsv`, `map`, `jsonl`, `webmanifest`, `ttf`, `otf`, `so`. Repeat it or separate values with commas (`--include-extension so,jsonl`). A value is a bare ASCII extension without dot or path, matched without regard to case; naming a default extension again is accepted and changes nothing. Any other extension stops the run with exit status 1 and an error that lists the supported ones. Already-compressed formats (images, audio, video, archives, `woff2`) are never accepted. Which files are picked: [What the compressor does](../Descr/compressor_Overview.md).
+- `--include-extension <EXT>`: adds an input extension to the eleven web defaults, from a fixed allow-list: `csv`, `tsv`, `map`, `jsonl`, `webmanifest`, `ttf`, `otf`, `so`, and the code and config files `py`, `rs`, `ts`, `tsx`, `jsx`, `kt`, `kts`, `go`, `sh`, `sql`, `toml`, `yaml`, `yml`. Repeat it or separate values with commas (`--include-extension so,jsonl`). A value is a bare ASCII extension without dot or path, matched without regard to case; naming a default extension again is accepted and changes nothing. Any other extension stops the run with exit status 1 and an error that lists the supported ones. Already-compressed formats (images, audio, video, archives, `woff2`) are never accepted. Which files are picked: [What the compressor does](../Descr/compressor_Overview.md).
 
 ## Codecs
 

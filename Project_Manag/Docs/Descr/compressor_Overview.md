@@ -17,7 +17,7 @@ The original stays untouched. A server that supports precompressed files (Caddy'
 ## Which files it picks
 
 - By default the eleven web extensions: `html`, `css`, `js`, `mjs`, `cjs`, `json`, `svg`, `xml`, `txt`, `md`, `wasm` (case-insensitive). `md` covers the Markdown copies docs sites serve to agents.
-- `--include-extension` adds extensions from a fixed allow-list: `csv`, `tsv`, `map`, `jsonl`, `webmanifest` (text) and `ttf`, `otf`, `so` (binary). Any other value stops the run before anything is written, with an error that lists what is supported. The list says what is accepted, not what is refused, because a list of refused formats is never complete.
+- `--include-extension` adds extensions from a fixed allow-list: `csv`, `tsv`, `map`, `jsonl`, `webmanifest` and the code and config files `py`, `rs`, `ts`, `tsx`, `jsx`, `kt`, `kts`, `go`, `sh`, `sql`, `toml`, `yaml`, `yml` (text), and `ttf`, `otf`, `so` (binary). Any other value stops the run before anything is written, with an error that lists what is supported. The list says what is accepted, not what is refused, because a list of refused formats is never complete.
 - Already-compressed formats (images, audio, video, archives, `woff`, `woff2`, `pdf`) are not inputs. Brotli, gzip and Zstandard only make them larger, and a sidecar beside a media file could be served with `Content-Encoding` and break the byte-range requests a player uses to seek.
 - Each allowed extension was measured on real files before it joined the list, and a new one joins the same way (`src/File_System/input_Formats.rs`). [Opt-in formats measured](../Research/opt_In_Formats.md)
 - Never: hidden files (name starting with a dot), symlinks, and the sidecars themselves.

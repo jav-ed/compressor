@@ -16,8 +16,23 @@ Sidecar size as a share of the original. Release build of the allow-list change,
 | `webmanifest` | daisyUI docs `manifest.webmanifest` | 302 | 44% | 48% | 46% |
 | `csv` | IMDb top 1000 sample data | 206,906 | 36% | 42% | 40% |
 | `tsv` | a file list from a review log | 305,898 | 4% | 6% | 5% |
+| `py` | 12 files from the owner's projects, summed | 53,663 | 35% | 40% | 40% |
+| `rs` | 12 files from the owner's projects, summed | 188,202 | 19% | 21% | 21% |
+| `ts` | 12 files from the owner's projects, summed | 41,975 | 36% | 42% | 42% |
+| `tsx` | 12 files from the owner's projects, summed | 60,510 | 30% | 35% | 35% |
+| `jsx` | 12 files from the owner's projects, summed | 56,054 | 25% | 29% | 29% |
+| `kt` | 12 files from the owner's projects, summed | 47,920 | 31% | 37% | 37% |
+| `kts` | 5 files from the owner's projects, summed | 37,288 | 28% | 33% | 33% |
+| `go` | 3 files from the owner's projects, summed | 24,111 | 31% | 34% | 34% |
+| `sh` | 12 files from the owner's projects, summed | 48,038 | 29% | 33% | 33% |
+| `sql` | 12 files from the owner's projects, summed | 55,502 | 20% | 23% | 23% |
+| `toml` | 12 files from the owner's projects, summed | 37,903 | 41% | 45% | 46% |
+| `yaml` | 10 files from the owner's projects, summed | 32,947 | 41% | 47% | 47% |
+| `yml` | 2 files from the owner's projects, summed | 27,203 | 15% | 18% | 18% |
 
 For comparison, an `ogg` or `opus` file (already compressed) came out larger under every codec: 4,000 bytes became 4,004 (`.br`), 4,023 (`.gz`) and 4,010 (`.zst`). That run, with the binary before this change, is why the list is an allow-list.
+
+The code and config formats (`py` to `yml`, added 2026-12-16 on the owner's word) were measured on several real files each, taken from the owner's projects, with the same release build and levels; the row gives their summed size.
 
 ## Fonts: a Brotli sidecar against WOFF2 (2026-12-16, javPc)
 

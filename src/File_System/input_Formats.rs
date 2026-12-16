@@ -17,15 +17,31 @@ const default_Extensions: [&str; 11] = [
 // Extensions a caller may add with --include-extension, each measured to shrink under all
 // three codecs. `true` marks text, which Brotli encodes in text mode. Add an entry only
 // after measuring that real files of the format get smaller.
-const opt_In_Formats: [(&str, bool); 8] = [
+// Code and config files (owner, 2026-12-16): real files came to 15-41% of their size under
+// Brotli, 18-47% under gzip and Zstandard (Research/opt_In_Formats.md). Opt-in, so a site
+// build's output stays the same.
+const opt_In_Formats: [(&str, bool); 21] = [
     ("csv", true),
+    ("go", true),
     ("jsonl", true),
+    ("jsx", true),
+    ("kt", true),
+    ("kts", true),
     ("map", true),
     ("otf", false),
+    ("py", true),
+    ("rs", true),
+    ("sh", true),
     ("so", false),
-    ("ttf", false),
+    ("sql", true),
+    ("toml", true),
+    ("ts", true),
     ("tsv", true),
+    ("tsx", true),
+    ("ttf", false),
     ("webmanifest", true),
+    ("yaml", true),
+    ("yml", true),
 ];
 
 // Validate one --include-extension value and return it lowercased, or a hard error that

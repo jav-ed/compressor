@@ -131,6 +131,19 @@ fn opt_in_accepts_allow_listed_extensions() {
         "so",
         "jsonl",
         "webmanifest",
+        "py",
+        "rs",
+        "ts",
+        "tsx",
+        "jsx",
+        "kt",
+        "kts",
+        "go",
+        "toml",
+        "yaml",
+        "yml",
+        "sh",
+        "sql",
     ];
     for extension in allowed {
         std::fs::write(
