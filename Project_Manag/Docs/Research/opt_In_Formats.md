@@ -33,6 +33,18 @@ For the web, a font can also be converted to WOFF2 by the build. That changes th
 
 WOFF2 wins by 4 to 6 points on TrueType outlines and gains nothing on CFF outlines. On the same day no site of the owner served a TTF or OTF to browsers: every site's own CSS loads WOFF2, KaTeX lists its TTF only as a last fallback after WOFF2, and the remaining TTFs belong to apps (Quran, games) or to server-side PDF rendering (the Intake app's invoices), which need TrueType. So no conversion step was added. A site that starts to ship a TTF for the web should convert it to WOFF2 in its build.
 
-## Measuring a new format
+## Adding a format
 
-Put a few real files of the format in an empty folder, add the extension to `opt_In_Formats` in a local build, and run it with `--include-extension <ext> --no-cache`. Compare each sidecar with its original. If any codec makes a typical file larger, the format stays off the list. A font for the web is better shipped as `woff2` by the build than compressed here.
+Before measuring, check the list in `src/File_System/input_Formats.rs` (or run `compressor --dir <folder> --include-extension <ext>`: a refused extension prints the whole list). A format already there needs nothing.
+
+1. **Measure.** Put a few real files of the format in an empty folder, add the extension to `opt_In_Formats` in a local build, and run it with `--include-extension <ext> --no-cache`. Build into a scratch folder (`CARGO_TARGET_DIR=<scratch>/target cargo build --release`): `~/.local/bin/compressor` links to this checkout's `target/release/compressor`, so a release build here is live for every site pipeline at once. If any codec makes a typical file larger, the format stays off the list. A font for the web is better shipped as `woff2` by the build than compressed here.
+2. **Record the numbers** in the table above: one row per format, with the file, its size and the three shares.
+3. **Add the entry** to `opt_In_Formats` in `src/File_System/input_Formats.rs` (`true` for text, which Brotli encodes in text mode) and to `opt_in_accepts_allow_listed_extensions` in `tests/test_File_Discovery.rs`. Run `cargo test --locked`, `cargo clippy` and `cargo fmt --check`.
+4. **Update every copy of the list,** in the same change (counts such as "eight more" change too):
+   - `src/Cli/cli_Config.rs`: the `--include-extension` help text.
+   - `README.md`: the "Selects" line.
+   - `Project_Manag/Docs/Usage/cli_Reference.md`: the `--include-extension` entry.
+   - `Project_Manag/Docs/Descr/compressor_Overview.md`: "Which files it picks", split into text and binary.
+   - `Project_Manag/Docs/Descr/limitations.md`: "Fixed extensions".
+   - The docs site repository (`Compressor_Docs`, beside this one): `src/content/docs/docs/cli.mdx` (the `--help` block, copied from the new build, and the `--include-extension` section), `errors.mdx` (the "is not a supported input" message, pasted from the new build's real output) and `limits.mdx` ("Fixed extensions").
+5. **Commit, then release-build in the checkout,** so the pipelines get the committed code. g12 gets it only when the user asks: `just g12-install` ([The binary on g12](../Setup/g12_Binary.md)).
