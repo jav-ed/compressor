@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<!--
+A repeat points back to its first copy, which is what the three codecs do. The distances are real: the marked piece is 19 characters long and starts 35 characters after its first copy.
+Two shapes from one page: the GitHub social preview (1280x640) and the opening of the README (1280x420, light and dark).
+Drawn with the open-source skill's Code/draw_Image.py; the results are in Project_Manag/Docs/Brand/.
+The fonts come from the sibling docs repository.
+-->
+<style>
+@font-face{font-family:Instr;src:url("../../../Compressor_Docs/public/fonts/Instrument-Serif.woff2");}
+@font-face{font-family:InstrI;src:url("../../../Compressor_Docs/public/fonts/Instrument-Serif-Italic.woff2");}
+@font-face{font-family:Sans;src:url("../../../Compressor_Docs/public/fonts/Instrument-Sans-Variable.woff2");font-weight:100 900}
+@font-face{font-family:Mono;src:url("../../../Compressor_Docs/public/fonts/IBM-Plex-Mono.woff2");}
+@font-face{font-family:Bismillah;src:url("../../../Compressor_Docs/public/fonts/Al-Qalam-Bismillah.woff2");}
+*{margin:0;box-sizing:border-box}
+body{position:relative;width:1280px;height:640px}
+body>*{position:absolute}
+.bismillah{font:34px/1.6 Bismillah}
+html[data-size="1280x420"]{body{height:420px}.bismillah{display:none}}
+html{--bg:#f6f4ee;--fg:#16150f;--soft:#5f5b50;--rep:#b0401f;--wash:#f0d9cd}
+html[data-theme=dark]{--bg:#0d1117;--fg:#ecebe7;--soft:#a9a69c;--rep:#ef7d5d;--wash:#43241b}
+body{background:var(--bg);color:var(--fg);font-family:Sans;text-align:center}
+.bismillah{top:36px;left:0;right:0}
+h1{top:120px;left:0;right:0;font:400 104px/1.04 Instr;letter-spacing:-.025em}h1 em{font-family:InstrI;font-style:normal;color:var(--rep)}
+.code{left:0;top:304px;width:1280px;height:170px}.code text{font:31px Mono;fill:var(--fg);white-space:pre}
+.sub{top:510px;left:0;right:0;font-size:25px;color:var(--soft)}
+.name{bottom:40px;left:0;right:0;display:flex;justify-content:center;align-items:center;gap:12px;font:27px Mono}.name svg{width:34px}
+html[data-size="1280x420"]{h1{top:26px;font-size:100px}.code{top:182px}.sub{top:364px}.name{display:none}}
+</style></head><body>
+<p class="bismillah" lang="ar" dir="rtl" style="">بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ</p><h1>Your HTML says most things <em>twice.</em></h1>
+<svg class="code" viewBox="0 0 1280 170"><path d="M322 56H676" stroke="var(--rep)" stroke-width="3"/><rect x="322" y="100" width="354" height="46" rx="4" fill="var(--wash)"/>
+<path d="M314 124C250 124 250 34 314 34" fill="none" stroke="var(--rep)" stroke-width="3"/><circle cx="314" cy="124" r="5.5" fill="var(--rep)"/><path d="M304 25 318 34 304 43" fill="none" stroke="var(--rep)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="322" y="44" textLength="632.4">&lt;li&gt;&lt;a href="/docs/"&gt;Docs&lt;/a&gt;&lt;/li&gt;</text>
+<text x="322" y="134" textLength="353.4" style="fill:var(--rep)">&lt;li&gt;&lt;a href="/docs/</text><text x="675.4" y="134" textLength="316.2">cli/"&gt;CLI&lt;/a&gt;&lt;/li&gt;</text>
+<text x="236" y="72" text-anchor="end" style="font-size:20px;fill:var(--rep)">35 bytes back,</text><text x="236" y="98" text-anchor="end" style="font-size:20px;fill:var(--rep)">19 long</text></svg>
+<p class="sub">Brotli, gzip and Zstandard for every text file of your build, before anyone visits.</p>
+<div class="name"><svg viewBox="0 0 64 64" fill="none"><path d="M47 17.5A21 21 0 1 0 47 46.5" stroke="currentColor" stroke-width="10" stroke-linecap="round"/><rect x="43" y="25" width="14" height="14" rx="2.5" fill="var(--rep)"/></svg>compressor</div>
+</body></html>

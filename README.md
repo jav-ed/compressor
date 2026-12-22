@@ -1,13 +1,19 @@
-> [!NOTE]
-> **Built for my own pipelines.** `compressor` runs in the deploys of my websites every day, but commands, output and behavior change whenever those pipelines need it, and there is no promise that I keep working on this repository. If it inshallah turns out useful to you, go ahead, at your own risk.
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="Project_Manag/Docs/Brand/readme-opening-dark.svg">
+  <img src="Project_Manag/Docs/Brand/readme-opening-light.svg" width="100%" alt="Your HTML says most things twice. Two lines of HTML: the start of the second line points back to the same 19 bytes in the first.">
+</picture>
 
 # compressor
 
-A Linux command-line tool that precompresses a static build. Next to every HTML, CSS, JavaScript, JSON, SVG, XML, text and WebAssembly file of `dist/` it writes a Brotli `.br`, a gzip `.gz` and a Zstandard `.zst` file (levels 11, 12 and 19 by default), so your server sends compressed files without compressing anything at request time. A cache keyed on content and settings brings unchanged files back as hardlinks.
+Makes the text files of a static website smaller once, right after the build, so your server never has to compress while a visitor waits. A command-line tool for Linux.
 
-The documentation is at [compressor.javedab.com](https://compressor.javedab.com), built from a separate repository. This repository stays the source of truth for what the tool does.
+**[Documentation](https://compressor.javedab.com/docs)** · **[Install](#install)** · **[Every flag](Project_Manag/Docs/Usage/cli_Reference.md)**
 
----
+```bash
+compressor --dir dist
+```
+
+Next to every HTML, CSS, JavaScript, JSON, SVG, XML, text and WebAssembly file in `dist/` it writes a Brotli `.br`, a gzip `.gz` and a Zstandard `.zst` file. Unchanged files come back from a cache on the next run.
 
 ## Why it exists
 
@@ -24,13 +30,13 @@ On a 54-file multilingual Astro build (2.1 MB of text), median of five runs on a
 
 These are everyday numbers, not a best case: a newer machine or a quiet server should inshallah be faster. Brotli made the text 5.85 times smaller, Zstandard 5.43 and gzip 4.98, whatever the machine. How this was measured: [demo run](Project_Manag/Docs/Research/demo_Run.md).
 
----
-
 ## Install
 
 Linux only. You need a Rust toolchain and a C compiler (the codec libraries are compiled from source).
 
 ```bash
+git clone https://github.com/jav-ed/compressor.git
+cd compressor
 cargo build --release
 ln -sfn "$PWD/target/release/compressor" ~/.local/bin/compressor   # optional: put it on PATH
 compressor --help
@@ -74,7 +80,8 @@ The flags you will reach for:
 
 Every flag and every exit condition: [CLI reference](Project_Manag/Docs/Usage/cli_Reference.md).
 
----
+> [!NOTE]
+> `compressor` was built for our own pipelines and runs in the deploys of our websites every day. Commands and output can change when those pipelines need it. If it inshallah turns out useful to you, go ahead, at your own risk.
 
 ## Ask your agent
 
@@ -94,8 +101,6 @@ Read @Project_Manag/Docs/doc_Start.md and tell me why my run fails with EXDEV.
 
 The agent will inshallah read only what it needs and answer directly.
 
----
-
 ## Development
 
 ```bash
@@ -106,8 +111,10 @@ cargo fmt --check                            # CI runs all three
 
 The code is grouped by job in `src/` (`Cli`, `File_System`, `Codecs`, `Cache`, `Observability`); the [code map](Project_Manag/Docs/Architecture/code_Map.md) says what each module owns.
 
-## Licence
+## License
 
-`compressor` is released under the Islamic Software License, Copyleft (ISL-C), Version 1.2. Read [LICENSE](LICENSE) before you use, change or share it.
+Open source under the [Islamic Software License, Copyleft (ISL-C) 1.2](LICENSE). You may use, change and share it, and changed versions stay open too. It does not allow harmful uses, so it is not on the OSI's list.
 
-Built by [javedab.com](https://javedab.com).
+Responsibility · [Inshallah](https://compressor.javedab.com/inshallah)
+
+Created by [Zetun Web](https://zetunweb.com/en/)
