@@ -19,6 +19,12 @@ jobs:
       - name: Install the pinned Rust toolchain
         run: rustup toolchain install
 
+      # Writes the licence notices of the bundled libraries.
+      - uses: taiki-e/install-action@68a389c788b2cd04016ce8c80ee23b80d2ab3d68 # v2.88.1
+        with:
+          tool: cargo-about@0.9.2
+          fallback: none
+
       - name: Clippy
         run: cargo clippy --locked --all-targets -- -D warnings
 
@@ -26,7 +32,7 @@ jobs:
         run: cargo test --locked
 
       - name: Validate tag, build, and package
-        run: Code/package_Release.sh "$GITHUB_REF_NAME"
+        run: Code/Release/package_Release.sh "$GITHUB_REF_NAME"
 
       - name: Check the extracted binary and checksum
         shell: bash

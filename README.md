@@ -32,7 +32,19 @@ These are everyday numbers, not a best case: a newer machine or a quiet server s
 
 ## Install
 
-Linux only. You need a Rust toolchain and a C compiler (the codec libraries are compiled from source).
+For Linux on x86_64 (glibc 2.35 or newer, such as Ubuntu 22.04 or Debian 12):
+
+```bash
+V=0.1.0
+curl -fLO https://github.com/jav-ed/compressor/releases/download/v$V/compressor-$V-linux-x86_64.tar.gz
+tar -xzf compressor-$V-linux-x86_64.tar.gz
+install -Dm755 compressor-$V-linux-x86_64/compressor ~/.local/bin/compressor
+compressor --version
+```
+
+If the shell does not find it, put `~/.local/bin` on your `PATH`. Checksums and other versions are on the [releases page](https://github.com/jav-ed/compressor/releases).
+
+Or build it yourself, with a Rust toolchain and a C compiler (the codec libraries are compiled from source):
 
 ```bash
 git clone https://github.com/jav-ed/compressor.git

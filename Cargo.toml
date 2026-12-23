@@ -5,6 +5,7 @@ edition = "2021"
 rust-version = "1.99.1"
 description = "Precompress static build files into Brotli, gzip, and Zstandard sidecars on Linux"
 license-file = "LICENSE"
+publish = false
 readme = "README.md"
 repository = "https://github.com/jav-ed/compressor"
 keywords = ["compression", "brotli", "gzip", "zstd", "static-assets"]

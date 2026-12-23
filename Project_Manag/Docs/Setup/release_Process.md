@@ -4,7 +4,7 @@ How a version of `compressor` is published on GitHub, and how a user installs it
 
 ## What a release holds
 
-- `compressor-X.Y.Z-linux-x86_64.tar.gz`: one folder with `compressor`, `LICENSE` and `README.md`.
+- `compressor-X.Y.Z-linux-x86_64.tar.gz`: one folder with `compressor`, `LICENSE`, `README.md` and `THIRD_PARTY_LICENSES.txt`, the notices of the libraries in the binary. `cargo-about` writes them from `Code/Release/about.toml`; a library whose licence is not on that list stops the release.
 - `SHA256SUMS`: the checksum of the archive.
 
 ## Cut a release
@@ -19,7 +19,7 @@ How a version of `compressor` is published on GitHub, and how a user installs it
 
 3. The `release` workflow stops when the tag and `Cargo.toml` disagree. Otherwise it builds with the pinned toolchain and the lockfile, unpacks the archive again, runs `--version` on the unpacked binary, and publishes the release with generated notes.
 
-The same packaging runs locally: `Code/package_Release.sh vX.Y.Z` (Linux x86_64 only). It needs the pinned Rust toolchain, a C compiler, Clang with its headers, `jq`, `tar` and `sha256sum`, and writes both files to `target/release-assets/`.
+The same packaging runs locally: `Code/Release/package_Release.sh vX.Y.Z` (Linux x86_64 only). It needs the pinned Rust toolchain, a C compiler, Clang with its headers, `jq`, `cargo-about` 0.9.2, `tar` and `sha256sum`, and writes both files to `target/release-assets/`.
 
 ## Install from a release
 
